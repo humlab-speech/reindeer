@@ -75,6 +75,13 @@
                 class = c("reindeer_query_warning", "reindeer_warning"))
 }
 
+#' @keywords internal
+.eaf_warn <- function(message, ..., call = rlang::caller_env(),
+                      .envir = rlang::caller_env()) {
+  cli::cli_warn(message, ..., call = call, .envir = .envir,
+                class = c("reindeer_eaf_warning", "reindeer_warning"))
+}
+
 #' Render an EQL string with a caret pointer at `pos` (1-indexed).
 #'
 #' Used inside `.query_abort` calls so parse failures show *where* in the

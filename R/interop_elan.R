@@ -29,10 +29,13 @@
   # alignable ones; ref annotations are flagged via type="REF".
   tiers <- xml2::xml_find_all(doc, "//TIER")
   rows <- list()
+  n_ref <- integer()
   for (t in tiers) {
     tier_id <- xml2::xml_attr(t, "TIER_ID")
     parent  <- xml2::xml_attr(t, "PARENT_REF")
     ling    <- xml2::xml_attr(t, "LINGUISTIC_TYPE_REF")
+    n <- length(xml2::xml_find_all(t, ".//REF_ANNOTATION"))
+    if (n > 0L) n_ref[[tier_id]] <- n
     aligned <- xml2::xml_find_all(t, ".//ALIGNABLE_ANNOTATION")
     for (a in aligned) {
       ref1 <- xml2::xml_attr(a, "TIME_SLOT_REF1")
@@ -48,8 +51,18 @@
       )
     }
   }
-  tibble::as_tibble(do.call(rbind.data.frame,
-                            c(rows, stringsAsFactors = FALSE)))
+  if (length(n_ref) > 0L) {
+    .eaf_warn(c(
+      "Dropped {sum(n_ref)} {.field REF_ANNOTATION} annotation{?s} (symbolic tiers).",
+      "i" = "Affected tier{?s}: {.val {names(n_ref)}}."))
+  }
+  out <- tibble::as_tibble(do.call(rbind.data.frame,
+                                   c(rows, stringsAsFactors = FALSE)))
+  n_na <- sum(is.na(out$start) | is.na(out$end))
+  if (n_na > 0L) {
+    .eaf_warn("{n_na} annotation{?s} anchored to a time slot without {.field TIME_VALUE}; start/end are {.val NA}.")
+  }
+  out
 }
 
 #' Read an ELAN .eaf file into a tibble
@@ -83,6 +96,14 @@ read_eaf <- function(path) {
   # already ms by convention; cast and round defensively.
   df$.start_ms <- as.integer(round(df$start))
   df$.end_ms   <- as.integer(round(df$end))
+  err <- c(abs(df$start - df$.start_ms), abs(df$end - df$.end_ms))
+  n_collapsed <- sum(df$end > df$start & df$.end_ms <= df$.start_ms)
+  if (any(err > 1e-6, na.rm = TRUE)) {
+    .eaf_warn(c(
+      "EAF stores integer milliseconds; {sum(err > 1e-6, na.rm = TRUE)} boundar{?y/ies} rounded (max error {signif(max(err, na.rm = TRUE), 3)} ms).",
+      "i" = if (n_collapsed > 0L) "{n_collapsed} annotation{?s} shorter than 1 ms collapsed to zero length.",
+      "i" = "Use {.val .TextGrid} to keep sub-millisecond precision."))
+  }
 
   # Build deterministic TIME_SLOT IDs ts1..tsN over the sorted unique time
   # points so each slot maps to exactly one (ms) value.

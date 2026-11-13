@@ -211,3 +211,15 @@ test_that("export_metadata() writes raw per-level values and round-trips", {
                ignore_attr = TRUE)
   expect_equal(unique(m2$Age), 31.5)
 })
+
+test_that("mtime snapshot works when basePath holds regex metacharacters", {
+  skip_if_no_emuR()
+  src <- create_isolated_ae_db(verbose = FALSE)
+  parent <- file.path(tempfile("rx+(1)_"), "x.y")
+  dir.create(parent, recursive = TRUE)
+  file.copy(src, parent, recursive = TRUE)
+  corp <- reindeer::corpus(file.path(parent, basename(src)), verbose = FALSE)
+  con <- get_corpus_connection(corp)
+  snap <- reindeer:::.metadata_files_mtime(con, corp@basePath, corp@.uuid)
+  expect_false(any(grepl(":|\\\\|^/", snap$rel_path)))
+})

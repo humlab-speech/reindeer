@@ -2,6 +2,11 @@
 
 skip_if_no_emuR()
 
+# ms rounding warning is covered in test_interop_elan_fidelity.R
+write_eaf_q <- function(...) {
+  suppressWarnings(write_eaf(...), classes = "reindeer_eaf_warning")
+}
+
 make_segs <- function() {
   ae <- create_shared_ae_corpus()
   collect(query(ae, "Phonetic == V"))
@@ -11,7 +16,7 @@ test_that("write_eaf produces a parseable XML document", {
   segs <- make_segs()
   out <- file.path(tempdir(), "phonetic.eaf")
   on.exit(unlink(out), add = TRUE)
-  write_eaf(segs, out, media_url = "audio.wav")
+  write_eaf_q(segs, out, media_url = "audio.wav")
   expect_true(file.exists(out))
   doc <- xml2::read_xml(out)
   expect_equal(xml2::xml_name(doc), "ANNOTATION_DOCUMENT")
@@ -22,7 +27,7 @@ test_that("write_eaf round-trips through read_eaf preserving start/end/label", {
   segs <- make_segs()
   out <- file.path(tempdir(), "phonetic_rt.eaf")
   on.exit(unlink(out), add = TRUE)
-  write_eaf(segs, out)
+  write_eaf_q(segs, out)
   back <- read_eaf(out)
   expect_equal(nrow(back), nrow(segs))
   # EAF times are integer ms; segment_list times are numeric ms.
@@ -40,7 +45,7 @@ test_that("write_eaf creates one TIER per level", {
   merged <- rbind(segs, word_row)
   out <- file.path(tempdir(), "two_tier.eaf")
   on.exit(unlink(out), add = TRUE)
-  write_eaf(merged, out)
+  write_eaf_q(merged, out)
   doc <- xml2::read_xml(out)
   tiers <- xml2::xml_find_all(doc, "//TIER")
   tier_ids <- xml2::xml_attr(tiers, "TIER_ID")
@@ -51,7 +56,7 @@ test_that("write_eaf TIME_SLOT IDs are deterministic ts1..tsN", {
   segs <- make_segs()
   out <- file.path(tempdir(), "slots.eaf")
   on.exit(unlink(out), add = TRUE)
-  write_eaf(segs, out)
+  write_eaf_q(segs, out)
   doc <- xml2::read_xml(out)
   slots <- xml2::xml_find_all(doc, "//TIME_SLOT")
   ids <- xml2::xml_attr(slots, "TIME_SLOT_ID")
