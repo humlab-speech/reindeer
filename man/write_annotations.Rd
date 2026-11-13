@@ -12,7 +12,8 @@ write_annotations(segs, path, ...)
 
 \item{path}{Output path ending in \code{.eaf} or \code{.TextGrid}.}
 
-\item{...}{Passed to the format writer (ELAN or Praat).}
+\item{...}{Passed to the format writer. For ELAN: \code{parents} (named vector, child
+level -> parent level) writes tier hierarchy; one file holds one bundle.}
 }
 \value{
 \code{path}, invisibly.

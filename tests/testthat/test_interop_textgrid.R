@@ -70,10 +70,11 @@ test_that("write_textgrid escapes embedded quotes", {
 test_that("read/write_annotations dispatch on extension and share one schema", {
   skip_if_no_emuR()
   corp <- create_shared_ae_corpus()
-  segs <- collect(query(corp, "Phonetic == t"))[1:5, ]
+  segs <- collect(query(corp, "Phonetic == t"))
+  segs <- utils::head(segs[segs$bundle == segs$bundle[1], ], 5)  # one file = one bundle
   for (ext in c("TextGrid", "eaf")) {
     f <- withr::local_tempfile(fileext = paste0(".", ext))
-    write_annotations(segs, f)
+    suppressWarnings(write_annotations(segs, f), classes = "reindeer_eaf_warning")
     back <- read_annotations(f)
     expect_named(back, c("level", "labels", "start", "end"))
     expect_equal(back$labels, segs$labels)

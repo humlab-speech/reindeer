@@ -6,9 +6,10 @@
 # enumerating time slots (ms granularity) and TIER sections referencing those
 # slots by ID. We write a minimal but valid EAF 2.8 doc that ELAN accepts.
 #
-# Hierarchy is encoded via TIER@PARENT_REF + LINGUISTIC_TYPE_REF; we surface
-# it from DBconfig$linkDefinitions when available, otherwise emit flat tiers
-# with a single default linguistic type.
+# Hierarchy is encoded via TIER@PARENT_REF + LINGUISTIC_TYPE_REF. Callers pass
+# it as `parents` (child level -> parent level); child tiers use the
+# Included_In constraint (children lie inside a parent, gaps allowed).
+# Without `parents`, tiers are flat under one default linguistic type.
 
 # Internal: ISO 8601 timestamp for the EAF DATE attribute.
 .eaf_now <- function() {
@@ -98,11 +99,60 @@ read_eaf <- function(path) {
   .parse_eaf_xml(doc)
 }
 
+# Internal: parents before children (EAF wants PARENT_REF to exist already).
+.eaf_order_levels <- function(levels, parents) {
+  if (length(parents) == 0L) return(levels)
+  depth <- vapply(levels, function(l) {
+    d <- 0L
+    while (l %in% names(parents) && d <= length(parents)) {
+      l <- parents[[l]]
+      d <- d + 1L
+    }
+    d
+  }, integer(1))
+  levels[order(depth)]
+}
+
+# Internal: refuse to write an EAF that ELAN would reject or misread.
+.eaf_check_tiers <- function(df, parents) {
+  levels <- unique(df$level)
+  if (length(parents) > 0L) {
+    bad <- setdiff(c(names(parents), unname(parents)), levels)
+    if (length(bad) > 0L) {
+      .eaf_abort("{.arg parents} names level{?s} not written: {.val {bad}}.")
+    }
+  }
+  for (lvl in levels) {
+    r <- df[df$level == lvl, , drop = FALSE]
+    o <- order(r$.start_ms, r$.end_ms)
+    s <- r$.start_ms[o]
+    e <- r$.end_ms[o]
+    n <- sum(s[-1L] < e[-length(e)])
+    if (n > 0L) {
+      .eaf_abort(c(
+        "Tier {.val {lvl}} has {n} overlapping annotation{?s}; ELAN needs non-overlapping tiers.",
+        "i" = "Duplicate rows (many-to-many links) are a common cause; try {.fn dplyr::distinct}."))
+    }
+  }
+  for (child in names(parents)) {
+    p <- df[df$level == parents[[child]], , drop = FALSE]
+    r <- df[df$level == child, , drop = FALSE]
+    inside <- vapply(seq_len(nrow(r)), function(i) {
+      any(p$.start_ms <= r$.start_ms[i] & p$.end_ms >= r$.end_ms[i])
+    }, logical(1))
+    if (!all(inside)) {
+      .eaf_abort("{sum(!inside)} {.val {child}} annotation{?s} not inside any {.val {parents[[child]]}} annotation.")
+    }
+  }
+  invisible(NULL)
+}
+
 # Internal: write a minimal EAF 2.8 document from a long-form tibble.
-.build_eaf_doc <- function(seg, levels, media_url, author) {
+.build_eaf_doc <- function(seg, levels, media_url, author, parents = NULL) {
   df <- tibble::as_tibble(seg)
   if (is.null(levels)) levels <- unique(df$level)
   df <- df[df$level %in% levels, , drop = FALSE]
+  levels <- .eaf_order_levels(levels, parents)
 
   # Times in EAF are integer milliseconds. segment_list start/end are
   # already ms by convention; cast and round defensively.
@@ -116,6 +166,8 @@ read_eaf <- function(path) {
       "i" = if (n_collapsed > 0L) "{n_collapsed} annotation{?s} shorter than 1 ms collapsed to zero length.",
       "i" = "Use {.val .TextGrid} to keep sub-millisecond precision."))
   }
+
+  .eaf_check_tiers(df, parents)
 
   # Build deterministic TIME_SLOT IDs ts1..tsN over the sorted unique time
   # points so each slot maps to exactly one (ms) value.
@@ -152,11 +204,13 @@ read_eaf <- function(path) {
   ann_id <- 0L
   for (lvl in levels) {
     rows <- df[df$level == lvl, , drop = FALSE]
+    parent <- if (lvl %in% names(parents)) parents[[lvl]]
     tier <- xml2::xml_add_child(
       doc, "TIER",
-      LINGUISTIC_TYPE_REF = "default-lt",
+      LINGUISTIC_TYPE_REF = if (is.null(parent)) "default-lt" else "included-lt",
       TIER_ID = lvl
     )
+    if (!is.null(parent)) xml2::xml_set_attr(tier, "PARENT_REF", parent)
     for (k in seq_len(nrow(rows))) {
       ann_id <- ann_id + 1L
       ann <- xml2::xml_add_child(tier, "ANNOTATION")
@@ -176,7 +230,23 @@ read_eaf <- function(path) {
     TIME_ALIGNABLE = "true",
     GRAPHIC_REFERENCES = "false"
   )
+  if (length(parents) > 0L) {
+    xml2::xml_add_child(
+      doc, "LINGUISTIC_TYPE",
+      LINGUISTIC_TYPE_ID = "included-lt",
+      TIME_ALIGNABLE = "true",
+      CONSTRAINTS = "Included_In",
+      GRAPHIC_REFERENCES = "false"
+    )
+  }
   xml2::xml_add_child(doc, "LOCALE", LANGUAGE_CODE = "und")
+  if (length(parents) > 0L) {
+    xml2::xml_add_child(
+      doc, "CONSTRAINT",
+      DESCRIPTION = "Time subdivision where time alignable annotations may have gaps",
+      STEREOTYPE = "Included_In"
+    )
+  }
 
   doc
 }
@@ -188,15 +258,17 @@ read_eaf <- function(path) {
 #' `<TIER>`; all annotations are `ALIGNABLE_ANNOTATION` referring to
 #' deterministically allocated `<TIME_SLOT>` IDs.
 #'
-#' The function does not currently emit `<PARENT_REF>` linkage; that
-#' requires resolving `DBconfig$linkDefinitions`. A warning is issued when
-#' link definitions are present in the corpus but tiers are written flat;
-#' use the `levels` argument to restrict output to a known sub-hierarchy.
+#' An EAF file describes one recording: a `seg` spanning several bundles is
+#' an error, as is an overlap within a tier. Tiers are flat unless `parents`
+#' names a hierarchy.
 #'
 #' @param seg A `segment_list` or compatible tibble.
 #' @param path Output file path.
 #' @param levels Optional character vector of levels to include. Default:
 #'   all levels present in `seg`.
+#' @param parents Optional named character vector mapping a child level to its
+#'   parent level, e.g. `c(Phonetic = "Word")`. Written as `PARENT_REF` with
+#'   the ELAN `Included_In` constraint; each child must lie inside a parent.
 #' @param media_url Optional URL or relative path written into the EAF
 #'   media descriptor.
 #' @param author Author string written into the EAF root element.
@@ -206,7 +278,7 @@ read_eaf <- function(path) {
 #' write_eaf(segs, "phonetic.eaf", media_url = "audio/clip.wav")
 #' @noRd
 write_eaf <- function(seg, path, levels = NULL,
-                       media_url = NULL, author = "reindeer") {
+                       media_url = NULL, author = "reindeer", parents = NULL) {
     if (!is.data.frame(seg)) {
     cli::cli_abort("{.arg seg} must be a data.frame")
   }
@@ -215,8 +287,15 @@ write_eaf <- function(seg, path, levels = NULL,
   if (length(missing) > 0L) {
     cli::cli_abort("{.arg seg} missing column{?s}: {.val {missing}}")
   }
-  doc <- .build_eaf_doc(seg, levels = levels,
-                        media_url = media_url, author = author)
+  keys <- intersect(c("session", "bundle"), names(seg))
+  n_bundles <- nrow(unique(as.data.frame(seg)[, keys, drop = FALSE]))
+  if (length(keys) > 0L && n_bundles > 1L) {
+    .eaf_abort(c(
+      "{.arg seg} spans {n_bundles} bundles; one EAF file holds one recording.",
+      "i" = "Write each bundle to its own file."))
+  }
+  doc <- .build_eaf_doc(seg, levels = levels, media_url = media_url,
+                        author = author, parents = parents)
   xml2::write_xml(doc, path, options = c("format", "as_xml"))
   invisible(path)
 }

@@ -36,7 +36,8 @@ read_annotations <- function(path) {
 #' @param segs A `segment_list` or data frame with `level`, `labels`, `start`,
 #'   `end`.
 #' @param path Output path ending in `.eaf` or `.TextGrid`.
-#' @param ... Passed to the format writer (ELAN or Praat).
+#' @param ... Passed to the format writer. For ELAN: `parents` (named vector, child
+#'   level -> parent level) writes tier hierarchy; one file holds one bundle.
 #' @return `path`, invisibly.
 #' @seealso [read_annotations()]
 #' @examples

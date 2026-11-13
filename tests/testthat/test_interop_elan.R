@@ -9,7 +9,8 @@ write_eaf_q <- function(...) {
 
 make_segs <- function() {
   ae <- create_shared_ae_corpus()
-  collect(query(ae, "Phonetic == V"))
+  segs <- collect(query(ae, "Phonetic == V"))
+  segs[segs$bundle == segs$bundle[1], ]
 }
 
 test_that("write_eaf produces a parseable XML document", {

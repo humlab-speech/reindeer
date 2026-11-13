@@ -76,6 +76,13 @@
 }
 
 #' @keywords internal
+.eaf_abort <- function(message, ..., call = rlang::caller_env(),
+                       .envir = rlang::caller_env()) {
+  cli::cli_abort(message, ..., call = call, .envir = .envir,
+                 class = c("reindeer_eaf_error", "reindeer_error"))
+}
+
+#' @keywords internal
 .eaf_warn <- function(message, ..., call = rlang::caller_env(),
                       .envir = rlang::caller_env()) {
   cli::cli_warn(message, ..., call = call, .envir = .envir,
