@@ -19,16 +19,34 @@ eaf_fixture <- function() {
   f
 }
 
-test_that("read_eaf warns about dropped REF_ANNOTATIONs", {
+test_that("read_eaf keeps REF_ANNOTATIONs with their parent's interval", {
   f <- eaf_fixture(); on.exit(unlink(f))
-  w <- testthat::capture_warnings(read_eaf(f))
-  expect_true(any(grepl("REF_ANNOTATION", w)))
+  x <- suppressWarnings(read_eaf(f), classes = "reindeer_eaf_warning")
+  g <- x[x$tier == "gloss", ]
+  expect_equal(g$label, "greeting")
+  expect_equal(g$type, "ref")
+  expect_equal(c(g$start, g$end), c(0, 1000))
+  expect_equal(nrow(x), 3L)
 })
 
-test_that("read_eaf warns about unaligned time slots", {
+test_that("read_annotations returns symbolic tiers too", {
+  f <- tempfile(fileext = ".eaf"); file.copy(eaf_fixture(), f); on.exit(unlink(f))
+  x <- suppressWarnings(read_annotations(f), classes = "reindeer_eaf_warning")
+  expect_setequal(x$level, c("word", "gloss"))
+})
+
+test_that("read_eaf follows ref chains and handles empty files", {
+  f <- tempfile(fileext = ".eaf"); on.exit(unlink(f))
+  writeLines('<ANNOTATION_DOCUMENT><TIME_ORDER/></ANNOTATION_DOCUMENT>', f)
+  x <- read_eaf(f)
+  expect_equal(nrow(x), 0L)
+  expect_true(all(c("tier", "start", "end", "label") %in% names(x)))
+})
+
+test_that("read_eaf warns about annotations without a time", {
   f <- eaf_fixture(); on.exit(unlink(f))
   w <- testthat::capture_warnings(read_eaf(f))
-  expect_true(any(grepl("TIME_VALUE", w)))
+  expect_true(any(grepl("resolvable time", w)))
 })
 
 test_that("write_eaf warns when ms rounding changes boundaries", {

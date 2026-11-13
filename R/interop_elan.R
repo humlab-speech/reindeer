@@ -15,66 +15,78 @@
   format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z")
 }
 
-# Internal: read all annotation rows from an .eaf into a flat tibble.
-.parse_eaf_xml <- function(doc) {
-  ns <- xml2::xml_ns(doc)
-  # TIME_ORDER -> named vector slot_id -> ms
-  slots <- xml2::xml_find_all(doc, "//TIME_SLOT")
-  slot_ids <- xml2::xml_attr(slots, "TIME_SLOT_ID")
-  slot_ms <- suppressWarnings(as.numeric(xml2::xml_attr(slots, "TIME_VALUE")))
-  ms_lookup <- stats::setNames(slot_ms, slot_ids)
+# Internal: one tier's annotations as a tibble (vectorised over the nodeset).
+.eaf_tier_frame <- function(tier, ms_lookup) {
+  tier_id <- xml2::xml_attr(tier, "TIER_ID")
+  parent_ref <- xml2::xml_attr(tier, "PARENT_REF")
+  ling_type <- xml2::xml_attr(tier, "LINGUISTIC_TYPE_REF")
+  frame <- function(nodes, type) {
+    n <- length(nodes)
+    ref <- type == "ref"
+    tibble::tibble(
+      tier = rep(tier_id, n),
+      parent = rep(parent_ref, n),
+      linguistic_type = rep(ling_type, n),
+      type = rep(type, n),
+      annotation_id = xml2::xml_attr(nodes, "ANNOTATION_ID"),
+      parent_annotation = if (ref) xml2::xml_attr(nodes, "ANNOTATION_REF")
+                          else rep(NA_character_, n),
+      start = if (ref) rep(NA_real_, n)
+              else unname(ms_lookup[xml2::xml_attr(nodes, "TIME_SLOT_REF1")]),
+      end = if (ref) rep(NA_real_, n)
+            else unname(ms_lookup[xml2::xml_attr(nodes, "TIME_SLOT_REF2")]),
+      label = xml2::xml_text(xml2::xml_find_first(nodes, "ANNOTATION_VALUE"))
+    )
+  }
+  rbind(frame(xml2::xml_find_all(tier, ".//ALIGNABLE_ANNOTATION"), "alignable"),
+        frame(xml2::xml_find_all(tier, ".//REF_ANNOTATION"), "ref"))
+}
 
-  # Each TIER may hold ALIGNABLE_ANNOTATION (time-anchored) or
-  # REF_ANNOTATION (parent-anchored). For now we only round-trip the
-  # alignable ones; ref annotations are flagged via type="REF".
+# Internal: read all annotation rows from an .eaf into a flat tibble.
+# REF_ANNOTATIONs (symbolic tiers) carry no time of their own; they inherit
+# the interval of the annotation they reference, followed along ref chains.
+.parse_eaf_xml <- function(doc) {
+  slots <- xml2::xml_find_all(doc, "//TIME_SLOT")
+  ms_lookup <- stats::setNames(
+    suppressWarnings(as.numeric(xml2::xml_attr(slots, "TIME_VALUE"))),
+    xml2::xml_attr(slots, "TIME_SLOT_ID"))
+
   tiers <- xml2::xml_find_all(doc, "//TIER")
-  rows <- list()
-  n_ref <- integer()
-  for (t in tiers) {
-    tier_id <- xml2::xml_attr(t, "TIER_ID")
-    parent  <- xml2::xml_attr(t, "PARENT_REF")
-    ling    <- xml2::xml_attr(t, "LINGUISTIC_TYPE_REF")
-    n <- length(xml2::xml_find_all(t, ".//REF_ANNOTATION"))
-    if (n > 0L) n_ref[[tier_id]] <- n
-    aligned <- xml2::xml_find_all(t, ".//ALIGNABLE_ANNOTATION")
-    for (a in aligned) {
-      ref1 <- xml2::xml_attr(a, "TIME_SLOT_REF1")
-      ref2 <- xml2::xml_attr(a, "TIME_SLOT_REF2")
-      txt  <- xml2::xml_text(xml2::xml_find_first(a, ".//ANNOTATION_VALUE"))
-      rows[[length(rows) + 1L]] <- list(
-        tier = tier_id,
-        parent = parent %or_empty% NA_character_,
-        linguistic_type = ling %or_empty% NA_character_,
-        start = ms_lookup[[ref1]],
-        end = ms_lookup[[ref2]],
-        label = txt
-      )
-    }
+  frames <- lapply(tiers, .eaf_tier_frame, ms_lookup = ms_lookup)
+  empty <- tibble::tibble(
+    tier = character(), parent = character(), linguistic_type = character(),
+    type = character(), annotation_id = character(),
+    parent_annotation = character(), start = numeric(), end = numeric(),
+    label = character())
+  out <- do.call(rbind, c(list(empty), frames))
+
+  is_ref <- out$type == "ref"
+  for (i in seq_along(tiers)) {  # a ref chain is at most one hop per tier
+    if (!any(is_ref)) break
+    src <- match(out$parent_annotation[is_ref], out$annotation_id)
+    out$start[is_ref] <- out$start[src]
+    out$end[is_ref] <- out$end[src]
   }
-  if (length(n_ref) > 0L) {
-    .eaf_warn(c(
-      "Dropped {sum(n_ref)} {.field REF_ANNOTATION} annotation{?s} (symbolic tiers).",
-      "i" = "Affected tier{?s}: {.val {names(n_ref)}}."))
-  }
-  out <- tibble::as_tibble(do.call(rbind.data.frame,
-                                   c(rows, stringsAsFactors = FALSE)))
+
   n_na <- sum(is.na(out$start) | is.na(out$end))
   if (n_na > 0L) {
-    .eaf_warn("{n_na} annotation{?s} anchored to a time slot without {.field TIME_VALUE}; start/end are {.val NA}.")
+    .eaf_warn(c(
+      "{n_na} annotation{?s} without a resolvable time; start/end are {.val NA}.",
+      "i" = "A time slot lacks {.field TIME_VALUE} or an {.field ANNOTATION_REF} is dangling."))
   }
   out
 }
 
 #' Read an ELAN .eaf file into a tibble
 #'
-#' Returns a flat tibble with one row per `ALIGNABLE_ANNOTATION` plus the
-#' tier metadata (tier name, parent, linguistic type). REF annotations
-#' (anchored to a parent's interval, not to absolute time) are skipped
-#' for now.
+#' Returns a flat tibble with one row per annotation plus the tier metadata
+#' (tier name, parent, linguistic type). `REF_ANNOTATION`s (symbolic tiers)
+#' have no time of their own and take the interval of the annotation they
+#' reference (`type == "ref"`).
 #'
 #' @param path Path to a `.eaf` file.
-#' @return A tibble with columns `tier`, `parent`, `linguistic_type`,
-#'   `start`, `end`, `label`.
+#' @return A tibble with columns `tier`, `parent`, `linguistic_type`, `type`,
+#'   `annotation_id`, `parent_annotation`, `start`, `end`, `label`.
 #' @examplesIf interactive()
 #' eaf <- read_eaf("elan/example.eaf")
 #' @noRd
