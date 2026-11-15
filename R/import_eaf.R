@@ -52,12 +52,12 @@
 .emu_from_tiers <- function(x, sample_rate) {
   exact <- .eaf_exact_samples(attr(x, "properties"), sample_rate)
   if (nrow(x) == 0L) .import_abort("The EAF file holds no annotations.")
-  if (anyNA(x$start) || anyNA(x$end)) {
-    .import_abort("{sum(is.na(x$start) | is.na(x$end))} annotation{?s} without a time; cannot import.")
-  }
   if (!is.null(attr(x, "properties")[["reindeer:levels"]])) {
     built <- .emu_from_reindeer(x, sample_rate, attr(x, "properties"))
     if (!is.null(built)) return(built)
+  }
+  if (anyNA(x$start) || anyNA(x$end)) {
+    .import_abort("{sum(is.na(x$start) | is.na(x$end))} annotation{?s} without a time; cannot import.")
   }
   tiers <- unique(x$tier)
   mixed <- tiers[vapply(tiers, function(t) length(unique(x$type[x$tier == t])) > 1L, logical(1))]
@@ -253,6 +253,9 @@
       return(bad(paste0("level ", lv, " differs from the recorded items")))
     }
     r <- r[match(ids, rid), , drop = FALSE]
+    if (m$type != "ITEM" && (anyNA(r$start) || anyNA(r$end))) {
+      return(bad(paste0("level ", lv, " has annotations without a time")))
+    }
     extra <- lapply(seq_along(attrs), function(j) {
       at <- c(attrs[[j]], if (length(tiers) > 1L) paste0(attrs[[j]], ".", seq_along(tiers)[-1L]))
       e <- refs[refs$tier %in% at, , drop = FALSE]

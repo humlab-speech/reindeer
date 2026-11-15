@@ -233,3 +233,39 @@ test_that("a TextGrid takes its audio from <name>.wav beside it", {
   import_media(corp, session = "S1", annotations = file.path(d, "msajc003.TextGrid"))
   expect_equal(nrow(collect(query(corp, "Phonetic =~ .*"))), nrow(ph))
 })
+
+test_that("items without any time-bearing descendant get unaligned slots and survive", {
+  skip_if_no_emuR()
+  src <- create_isolated_ae_corpus()
+  bdir <- file.path(src@basePath, "0000_ses", "msajc003_bndl")
+  f <- file.path(bdir, "msajc003_annot.json")
+  a <- jsonlite::read_json(f)
+  a$levels[[length(a$levels) + 1L]] <- list(
+    name = "Orphan", type = "ITEM",
+    items = list(list(id = 9001L, labels = list(list(name = "Orphan", value = "x"))),
+                 list(id = 9002L, labels = list(list(name = "Orphan", value = "y")))))
+  jsonlite::write_json(a, f, auto_unbox = TRUE, pretty = TRUE)
+  cfg <- load_DBconfig(src)
+  cfg$levelDefinitions[[length(cfg$levelDefinitions) + 1L]] <- list(
+    name = "Orphan", type = "ITEM", attributeDefinitions = list(list(name = "Orphan", type = "STRING")))
+  store_DBconfig(src, cfg)
+  sync_emuDB_cache(src@basePath)
+  d <- withr::local_tempdir()
+  expect_message(eaf <- write_annotations(src, d, format = "eaf", bundle = "msajc003"), "unaligned")
+  expect_true(any(!grepl("TIME_VALUE", grep("<TIME_SLOT ", readLines(eaf), value = TRUE))))
+  corp <- new_corpus()
+  expect_warning(import_media(corp, ae_wav(), session = "0000", annotations = eaf),
+                 "resolvable time", class = "reindeer_eaf_warning")
+  b <- annot_tables(corp, "0000", "msajc003")
+  expect_equal(sort(b$items$item_id[b$items$level == "Orphan"]), c(9001L, 9002L))
+  expect_equal(sorted(b$items, c("level", "item_id")),
+               sorted(annot_tables(src, "0000", "msajc003")$items, c("level", "item_id")))
+})
+
+test_that("an archive imports without spurious warnings", {
+  skip_if_no_emuR()
+  d <- withr::local_tempdir()
+  f <- write_annotations(demo_corpus(), d, format = "eaf", bundle = "msajc003")
+  corp <- new_corpus()
+  expect_no_warning(import_media(corp, ae_wav(), session = "0000", annotations = f))
+})

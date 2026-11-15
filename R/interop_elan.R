@@ -303,9 +303,9 @@ read_eaf <- function(path) {
 
   time_order <- xml2::xml_add_child(doc, "TIME_ORDER")
   for (i in seq_along(ord)) {
-    xml2::xml_add_child(time_order, "TIME_SLOT",
-                        TIME_SLOT_ID = paste0("ts", i),
-                        TIME_VALUE = as.character(vals[ord[i]]))
+    slot <- xml2::xml_add_child(time_order, "TIME_SLOT", TIME_SLOT_ID = paste0("ts", i))
+    # no TIME_VALUE: an unaligned slot (annotation without a time)
+    if (!is.na(vals[ord[i]])) xml2::xml_set_attr(slot, "TIME_VALUE", as.character(vals[ord[i]]))
   }
 
   for (t in seq_len(nrow(tiers))) {

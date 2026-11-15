@@ -196,7 +196,11 @@ import_media <- function(corpus, files = NULL, session, metadata = NULL,
       fail("{.arg annotations} needs one path per file ({length(files)}), got {length(annotations)}.")
     }
     parsed <- lapply(annotations, .read_tiers)
-    invisible(lapply(parsed, .emu_from_tiers, sample_rate = 1000))  # checks only
+    # checks only; an archive is checked at the rate it records
+    invisible(lapply(parsed, function(x) {
+      rate <- as.numeric(attr(x, "properties")[["reindeer:sample_rate"]])
+      .emu_from_tiers(x, sample_rate = if (length(rate) == 1L && !is.na(rate)) rate else 1000)
+    }))
   }
   existing <- list_bundles_from_cache(get_corpus_connection(corpus), corpus@.uuid)
   in_session <- existing$name[existing$session == session]

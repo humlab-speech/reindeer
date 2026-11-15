@@ -61,9 +61,10 @@ write_eaf_bundle <- function(corpus, session, bundle, path, author = "reindeer")
   tm <- .item_times_ms(it, lk, sr)
   it$start <- tm$start
   it$end <- tm$end
-  if (anyNA(it$start)) {
-    bad <- unique(it$level[is.na(it$start)])
-    .eaf_abort("Level{?s} {.val {bad}} {?has/have} items without a time-bearing descendant; cannot place them on a timeline.")
+  # ITEMs without a time-bearing descendant get unaligned time slots.
+  untimed <- unique(it$level[is.na(it$start)])
+  if (length(untimed) > 0L) {
+    cli::cli_inform("Level{?s} {.val {untimed}}: items without a time-bearing descendant are written with unaligned time slots.")
   }
 
   ann <- list()
@@ -79,6 +80,10 @@ write_eaf_bundle <- function(corpus, session, bundle, path, author = "reindeer")
     last_end <- numeric()
     slot <- integer(nrow(r))
     for (i in ord) {
+      if (is.na(r$start[i])) {
+        slot[i] <- 1L
+        next
+      }
       k <- which(last_end <= r$start[i])[1L]
       if (is.na(k)) {
         last_end <- c(last_end, r$end[i])
