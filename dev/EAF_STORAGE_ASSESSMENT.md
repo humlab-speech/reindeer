@@ -58,7 +58,7 @@ attribute tiers intact).
   slots (EAF-valid); other EAF readers see no time for them, and reading the
   file warns once.
 - Writing a corpus as TextGrid keeps SEGMENT and EVENT levels only (no hierarchy).
-- Not opened in ELAN itself (not installed); checked with the XSD and pympi-ling.
+- Checked with the XSD, pympi-ling, and the parsers of ELAN 7.1 and Simple-ELAN 1.5 (their bundled jars, headless, via `TranscriptionImpl`): all 7 `ae` archive files load, and per-tier annotation counts equal reindeer's own read. The GUI was not driven.
 - TextGrid import drops empty intervals: an empty-labelled segment in a corpus
   does not survive a TextGrid round trip (it does survive EAF). A TextGrid
   cannot tell a gap from an empty segment.
