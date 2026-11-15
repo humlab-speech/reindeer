@@ -1,0 +1,1585 @@
+* using log directory 'd:/RCompile/CRANguest/R-devel/reindeer.Rcheck'
+* using R Under development (unstable) (2026-10-24 r90762 ucrt)
+* using platform: x86_64-w64-mingw32
+* R was compiled by
+    gcc.exe (GCC) 14.3.0
+    GNU Fortran (GCC) 14.3.0
+* running under: Windows Server 2022 x64 (build 20348)
+* using session charset: UTF-8
+* current time: 2026-10-25 09:58:20 UTC
+* checking for file 'reindeer/DESCRIPTION' ... OK
+* checking extension type ... Package
+* this is package 'reindeer' version '3.1.2'
+* package encoding: UTF-8
+* checking CRAN incoming feasibility ... [26s] NOTE
+Maintainer: 'Fredrik Nylén <fredrik.nylen@umu.se>'
+
+New submission
+
+Possibly misspelled words in DESCRIPTION:
+  CMDI (18:36)
+  DataCite (18:17)
+  LD (18:32)
+  README (17:66)
+  cff (18:12)
+  emuR (14:72)
+
+Unknown, possibly misspelled, fields in DESCRIPTION:
+  'Remotes'
+
+Suggests or Enhances not in mainstream repositories:
+  superassp, eggstract
+
+Reading CITATION file fails with
+  $ operator is invalid for atomic vectors
+when package is not installed.
+
+Found the following (possibly) invalid URLs:
+  URL: http://www.ncbi.nlm.nih.gov/pubmed/10489709
+    From: man/DSPP.Rd
+    Status: 203
+    Message: Non-Authoritative Information
+  URL: http://www.ncbi.nlm.nih.gov/pubmed/19739752
+    From: man/DSPP.Rd
+    Status: 203
+    Message: Non-Authoritative Information
+  URL: http://www.ncbi.nlm.nih.gov/pubmed/24312517
+    From: man/DSPP.Rd
+    Status: 203
+    Message: Non-Authoritative Information
+  URL: http://www.ncbi.nlm.nih.gov/pubmed/26412461
+    From: man/DSPP.Rd
+    Status: 203
+    Message: Non-Authoritative Information
+  URL: http://www.ncbi.nlm.nih.gov/pubmed/6677829
+    From: man/DSPP.Rd
+    Status: 203
+    Message: Non-Authoritative Information
+  URL: http://www.praat.org/ (moved to https://praat.org/)
+    From: man/DSPP.Rd
+    Status: 301
+    Message: Moved Permanently
+  URL: https://cran.r-project.org/web/packages/wrassp/index.html
+    From: man/DSPP.Rd
+    Status: 200
+    Message: OK
+    CRAN URL not in canonical form
+The canonical URL of the CRAN page for a package is 
+  https://CRAN.R-project.org/package=pkgname
+For content that is 'Moved Permanently', please change http to https,
+add trailing slashes, or replace the old by the new URL.
+* checking package namespace information ... OK
+* checking package dependencies ... INFO
+Package suggested but not available for checking: 'eggstract'
+* checking if this is a source package ... OK
+* checking if there is a namespace ... OK
+* checking for hidden files and directories ... OK
+* checking for portable file names ... OK
+* checking whether package 'reindeer' can be installed ... OK
+* checking installed package size ... OK
+* checking package directory ... OK
+* checking for future file timestamps ... OK
+* checking 'build' directory ... OK
+* checking DESCRIPTION meta-information ... OK
+* checking top-level files ... OK
+* checking for left-over files ... OK
+* checking index information ... OK
+* checking package subdirectories ... OK
+* checking code files for non-ASCII characters ... OK
+* checking R files for syntax errors ... OK
+* checking whether the package can be loaded ... OK
+* checking whether the package can be loaded with stated dependencies ... OK
+* checking whether the package can be unloaded cleanly ... OK
+* checking whether the namespace can be loaded with stated dependencies ... OK
+* checking whether the namespace can be unloaded cleanly ... OK
+* checking loading without being on the library search path ... OK
+* checking whether startup messages can be suppressed ... OK
+* checking use of S3 registration ... OK
+* checking dependencies in R code ... OK
+* checking S3 generic/method consistency ... OK
+* checking replacement functions ... OK
+* checking foreign function calls ... OK
+* checking R code for possible problems ... [39s] OK
+* checking Rd files ... OK
+* checking Rd metadata ... OK
+* checking Rd line widths ... OK
+* checking Rd cross-references ... OK
+* checking for missing documentation entries ... OK
+* checking for code/documentation mismatches ... OK
+* checking Rd \usage sections ... OK
+* checking Rd contents ... OK
+* checking for unstated dependencies in examples ... OK
+* checking contents of 'data' directory ... OK
+* checking data for non-ASCII characters ... OK
+* checking LazyData ... OK
+* checking data for ASCII and uncompressed saves ... OK
+* checking installed files from 'inst/doc' ... OK
+* checking files in 'vignettes' ... OK
+* checking examples ... ERROR
+Running examples in 'reindeer-Ex.R' failed
+The error most likely occurred in:
+
+> base::assign(".ptime", proc.time(), pos = "CheckExEnv")
+> ### Name: biographize
+> ### Title: Add speaker and recording metadata to segments
+> ### Aliases: biographize
+> 
+> ### ** Examples
+> 
+> ## Don't show: 
+> if (requireNamespace("dplyr", quietly = TRUE)) withAutoprint({ # examplesIf
++ ## End(Don't show)
++ segs <- query(demo_corpus(), "Phonetic == t") |> collect()
++ biographize(segs)
++ ## Don't show: 
++ }) # examplesIf
+> segs <- collect(query(demo_corpus(), "Phonetic == t"))
+Warning in sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"),  :
+  TRE pattern compilation error 'Invalid back reference'
+Error in sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"),  : 
+  invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\RtmpK4FB8O\emuR_demoData\ae_emuDB/?', reason 'Invalid back reference'
+Calls: withAutoprint ... .metadata_needs_refresh -> .metadata_files_mtime -> data.frame -> sub
+Execution halted
+* checking for unstated dependencies in 'tests' ... OK
+* checking tests ... [146s] ERROR
+  Running 'testthat.R' [146s]
+Running the tests in 'tests/testthat.R' failed.
+Complete output:
+  > library(testthat)
+  > 
+  > 
+  > test_check("reindeer")
+  Loading required package: reindeer
+  
+  -- Starting reindeer Artic server --
+  
+  i Navigate your browser to: <http://localhost:32988>
+  i Server connection URL: <ws://localhost:32988>
+  i To stop the server:
+  * Press the 'clear' button in Artic
+  * Close the webApp in your browser (the server stops 10 s after the last client
+  leaves)
+  * Call `httpuv::stopServer(getOption('reindeer.serve_handle'))` in R
+  i Artic review playlist: 7 bundles, 16 anchors.
+  
+  -- Starting reindeer Artic server --
+  
+  i Navigate your browser to: <http://localhost:4439>
+  i Server connection URL: <ws://localhost:4439>
+  i To stop the server:
+  * Press the 'clear' button in Artic
+  * Close the webApp in your browser (the server stops 10 s after the last client
+  leaves)
+  * Call `httpuv::stopServer(getOption('reindeer.serve_handle'))` in R
+  
+  -- Starting reindeer Artic server --
+  
+  i Navigate your browser to: <http://localhost:7460>
+  i Server connection URL: <ws://localhost:7460>
+  i To stop the server:
+  * Press the 'clear' button in Artic
+  * Close the webApp in your browser (the server stops 10 s after the last client
+  leaves)
+  * Call `httpuv::stopServer(getOption('reindeer.serve_handle'))` in R
+  
+  -- Starting reindeer Artic server --
+  
+  i Navigate your browser to: <http://localhost:28173>
+  i Server connection URL: <ws://localhost:28173>
+  i To stop the server:
+  * Press the 'clear' button in Artic
+  * Close the webApp in your browser (the server stops 10 s after the last client
+  leaves)
+  * Call `httpuv::stopServer(getOption('reindeer.serve_handle'))` in R
+  v Metadata updated for 1 bundle
+  Saving _problems/test_arg_conventions-40.R
+  v Database metadata updated
+  Saving _problems/test_auto_cmdi-13.R
+  v Database metadata updated
+  Saving _problems/test_auto_cmdi-26.R
+  v Database metadata updated
+  Saving _problems/test_auto_cmdi-36.R
+  v Database metadata updated
+  Saving _problems/test_auto_cmdi-50.R
+  v Database metadata updated
+  Saving _problems/test_auto_cmdi-68.R
+  v Database metadata updated
+  Saving _problems/test_auto_cmdi-75.R
+  v Database metadata updated
+  Saving _problems/test_auto_cmdi-89.R
+  v Database metadata updated
+  Saving _problems/test_auto_cmdi-98.R
+  v Database metadata updated
+  Saving _problems/test_auto_cmdi-114.R
+  ! test cache is large: 600.00 KB (threshold: 500.00 KB)
+  v Database metadata updated
+  Saving _problems/test_classed_conditions-54.R
+  v Metadata updated for 1 session
+  Saving _problems/test_cmdi_session-17.R
+  v Metadata updated for 1 session
+  Saving _problems/test_cmdi_session-30.R
+  v Metadata updated for 1 session
+  Saving _problems/test_cmdi_session-49.R
+  v Metadata updated for 1 session
+  Saving _problems/test_cmdi_session-71.R
+  v Database metadata updated
+  Saving _problems/test_cmdi_validation-49.R
+  Saving _problems/test_demo_corpus-6.R
+  Saving _problems/test_demo_corpus-30.R
+  v Database metadata updated
+  Saving _problems/test_describe-69.R
+  v Database metadata updated
+  Saving _problems/test_describe-137.R
+  v Database metadata updated
+  Saving _problems/test_describe-171.R
+  v Database metadata updated
+  Saving _problems/test_describe-182.R
+  v Database metadata updated
+  Saving _problems/test_describe-192.R
+  Saving _problems/test_dsp_parameters_norms-75.R
+  Saving _problems/test_dsp_parameters_norms-92.R
+  v Database metadata updated
+  Saving _problems/test_fair_coherence-14.R
+  v Metadata updated for 1 session
+  Saving _problems/test_fair_coherence-30.R
+  v Metadata updated for 1 session
+  Saving _problems/test_fair_coherence-60.R
+  v Metadata updated for 1 session
+  Saving _problems/test_fair_coherence-84.R
+  
+  -- segment_list [17 × 16] --
+  
+  1 session, 7 bundles, 1 level
+  labels <character>: t, t, t, t, t...
+  start <numeric>: 566.93, 372.98, 798.48, 1090.98, 2319.48...
+  end <numeric>: 596.68, 397.28, 812.47, 1113.47, 2345.48...
+  db_uuid <character>: 0fc618dc-8980-414d-8c7a-144a649ce199,
+  0fc618dc-8980-414d-8c7a-144a649ce199, 0fc618dc-8980-414d-8c7a-144a649ce199,
+  0fc618dc-8980-414d-8c7a-144a649ce199, 0fc618dc-8980-414d-8c7a-144a649ce199...
+  session <character>: 0000, 0000, 0000, 0000, 0000...
+  bundle <character>: msajc003, msajc010, msajc010, msajc010, msajc010...
+  start_item_id <integer>: 152, 152, 159, 163, 181...
+  end_item_id <integer>: 152, 152, 159, 163, 181...
+  level <character>: Phonetic, Phonetic, Phonetic, Phonetic, Phonetic...
+  attribute <character>: Phonetic, Phonetic, Phonetic, Phonetic, Phonetic...
+  start_item_seq_idx <integer>: 6, 2, 9, 13, 31...
+  end_item_seq_idx <integer>: 6, 2, 9, 13, 31...
+  type <character>: SEGMENT, SEGMENT, SEGMENT, SEGMENT, SEGMENT...
+  sample_start <integer>: 11339, 7460, 15970, 21820, 46390...
+  sample_end <integer>: 11933, 7945, 16249, 22269, 46909...
+  sample_rate <numeric>: 20000, 20000, 20000, 20000, 20000...
+  
+  -- segment_list [17 × 16] --
+  
+  1 session, 7 bundles, 1 level
+  labels <character>: t, t, t, t, t...
+  start <numeric>: 566.93, 372.98, 798.48, 1090.98, 2319.48...
+  end <numeric>: 596.68, 397.28, 812.47, 1113.47, 2345.48...
+  db_uuid <character>: 0fc618dc-8980-414d-8c7a-144a649ce199,
+  0fc618dc-8980-414d-8c7a-144a649ce199, 0fc618dc-8980-414d-8c7a-144a649ce199,
+  0fc618dc-8980-414d-8c7a-144a649ce199, 0fc618dc-8980-414d-8c7a-144a649ce199...
+  session <character>: 0000, 0000, 0000, 0000, 0000...
+  bundle <character>: msajc003, msajc010, msajc010, msajc010, msajc010...
+  start_item_id <integer>: 152, 152, 159, 163, 181...
+  end_item_id <integer>: 152, 152, 159, 163, 181...
+  level <character>: Phonetic, Phonetic, Phonetic, Phonetic, Phonetic...
+  attribute <character>: Phonetic, Phonetic, Phonetic, Phonetic, Phonetic...
+  start_item_seq_idx <integer>: 6, 2, 9, 13, 31...
+  end_item_seq_idx <integer>: 6, 2, 9, 13, 31...
+  type <character>: SEGMENT, SEGMENT, SEGMENT, SEGMENT, SEGMENT...
+  sample_start <integer>: 11339, 7460, 15970, 21820, 46390...
+  sample_end <integer>: 11933, 7945, 16249, 22269, 46909...
+  sample_rate <numeric>: 20000, 20000, 20000, 20000, 20000...
+  
+  -- Corpus: ae --
+  
+  Levels (9): "Foot, Intermediate, Intonational, Phoneme, Phonetic, Syllable,
+  Tone, Utterance, Word"
+  Foot: "F"
+  Intermediate: "H-, L-"
+  Intonational: "L%"
+  
+  Sessions (sample): "0000"
+  # A tibble: 17 x 16
+     labels start   end db_uuid     session bundle start_item_id end_item_id level
+     <chr>  <dbl> <dbl> <chr>       <chr>   <chr>          <int>       <int> <chr>
+   1 t       567.  597. 0fc618dc-8~ 0000    msajc~           152         152 Phon~
+   2 t       373.  397. 0fc618dc-8~ 0000    msajc~           152         152 Phon~
+   3 t       798.  812. 0fc618dc-8~ 0000    msajc~           159         159 Phon~
+   4 t      1091. 1113. 0fc618dc-8~ 0000    msajc~           163         163 Phon~
+   5 t      2319. 2345. 0fc618dc-8~ 0000    msajc~           181         181 Phon~
+   6 t       380.  427. 0fc618dc-8~ 0000    msajc~           152         152 Phon~
+   7 t      1565. 1597. 0fc618dc-8~ 0000    msajc~           170         170 Phon~
+   8 t      2475. 2507. 0fc618dc-8~ 0000    msajc~           183         183 Phon~
+   9 t      1368. 1413. 0fc618dc-8~ 0000    msajc~           200         200 Phon~
+  10 t       372.  418. 0fc618dc-8~ 0000    msajc~           134         134 Phon~
+  # i 7 more rows
+  # i 7 more variables: attribute <chr>, start_item_seq_idx <int>,
+  #   end_item_seq_idx <int>, type <chr>, sample_start <int>, sample_end <int>,
+  #   sample_rate <dbl>
+  -- segment_list ------------------------------------------------- 17 segments --
+  
+  1 session, 7 bundle, level: "Phonetic"
+  Duration: 14–67 ms (total: 0.65 s)
+  Top labels: "t (17)"
+  --------------------------------------------------------------------------------
+  
+  Saving _problems/test_import_bundle-15.R
+  Saving _problems/test_import_bundle-43.R
+  v Wrote channel 1 to 'NoTrackBundle.wav'
+  v Media imported to "NoTrackSession/NoTrackBundle"
+  v Wrote channel 1 to 'NoMetaBundle.wav'
+  v Media imported to "NoMetaSession/NoMetaBundle"
+  v Wrote channel 1 to 'GhostBundle.wav'
+  v Media imported to "GhostSession/GhostBundle"
+  Saving _problems/test_import_bundle-113.R
+  Saving _problems/test_import_bundle-114.R
+  Saving _problems/test_import_bundle-115.R
+  Saving _problems/test_import_bundle-116.R
+  v Wrote channel 1 to 'Good1.wav'
+  v Media imported to "Session10/Good1"
+  v Wrote channel 1 to 'Good2.wav'
+  v Media imported to "Session10/Good2"
+  Saving _problems/test_import_bundle-152.R
+  v Database metadata updated
+  Saving _problems/test_lazy_fork-36.R
+  # A tibble: 3 x 17
+    db_uuid    session bundle item_id level type  seq_idx sample_rate sample_point
+    <chr>      <chr>   <chr>    <int> <chr> <chr>   <int>       <dbl>        <int>
+  1 0fc618dc-~ 0000    msajc~     152 Phon~ SEGM~       6       20000           NA
+  2 0fc618dc-~ 0000    msajc~     152 Phon~ SEGM~       2       20000           NA
+  3 0fc618dc-~ 0000    msajc~     159 Phon~ SEGM~       9       20000           NA
+  # i 8 more variables: sample_start <int>, sample_dur <int>, labels <chr>,
+  #   attribute <chr>, start_item_id <int>, end_item_id <int>,
+  #   start_item_seq_idx <int>, end_item_seq_idx <int>
+  -- lazy_segment_list ------------------------------------------------- ⧗ lazy --
+  
+  i Query not yet executed
+  
+  Query plan:
+  Base: `SELECT i.*, l.label as labels, l.name as attribute, i.item`...
+  
+  Estimated result: 17 row
+  
+  Call `collect()` to execute and get results
+  
+  Preview (first 3 rows):
+  # A tibble: 3 x 17
+    db_uuid    session bundle item_id level type  seq_idx sample_rate sample_point
+    <chr>      <chr>   <chr>    <int> <chr> <chr>   <int>       <dbl>        <int>
+  1 0fc618dc-~ 0000    msajc~     152 Phon~ SEGM~       6       20000           NA
+  2 0fc618dc-~ 0000    msajc~     152 Phon~ SEGM~       2       20000           NA
+  3 0fc618dc-~ 0000    msajc~     159 Phon~ SEGM~       9       20000           NA
+  # i 8 more variables: sample_start <int>, sample_dur <int>, labels <chr>,
+  #   attribute <chr>, start_item_id <int>, end_item_id <int>,
+  #   start_item_seq_idx <int>, end_item_seq_idx <int>
+  # A tibble: 17 x 16
+     labels start   end db_uuid     session bundle start_item_id end_item_id level
+     <chr>  <dbl> <dbl> <chr>       <chr>   <chr>          <int>       <int> <chr>
+   1 t       567.  597. 0fc618dc-8~ 0000    msajc~           152         152 Phon~
+   2 t       373.  397. 0fc618dc-8~ 0000    msajc~           152         152 Phon~
+   3 t       798.  812. 0fc618dc-8~ 0000    msajc~           159         159 Phon~
+   4 t      1091. 1113. 0fc618dc-8~ 0000    msajc~           163         163 Phon~
+   5 t      2319. 2345. 0fc618dc-8~ 0000    msajc~           181         181 Phon~
+   6 t       380.  427. 0fc618dc-8~ 0000    msajc~           152         152 Phon~
+   7 t      1565. 1597. 0fc618dc-8~ 0000    msajc~           170         170 Phon~
+   8 t      2475. 2507. 0fc618dc-8~ 0000    msajc~           183         183 Phon~
+   9 t      1368. 1413. 0fc618dc-8~ 0000    msajc~           200         200 Phon~
+  10 t       372.  418. 0fc618dc-8~ 0000    msajc~           134         134 Phon~
+  # i 7 more rows
+  # i 7 more variables: attribute <chr>, start_item_seq_idx <int>,
+  #   end_item_seq_idx <int>, type <chr>, sample_start <int>, sample_end <int>,
+  #   sample_rate <dbl>
+  # A tibble: 3 x 17
+    db_uuid    session bundle item_id level type  seq_idx sample_rate sample_point
+    <chr>      <chr>   <chr>    <int> <chr> <chr>   <int>       <dbl>        <int>
+  1 0fc618dc-~ 0000    msajc~     152 Phon~ SEGM~       6       20000           NA
+  2 0fc618dc-~ 0000    msajc~     152 Phon~ SEGM~       2       20000           NA
+  3 0fc618dc-~ 0000    msajc~     159 Phon~ SEGM~       9       20000           NA
+  # i 8 more variables: sample_start <int>, sample_dur <int>, labels <chr>,
+  #   attribute <chr>, start_item_id <int>, end_item_id <int>,
+  #   start_item_seq_idx <int>, end_item_seq_idx <int>
+  # A tibble: 3 x 17
+    db_uuid    session bundle item_id level type  seq_idx sample_rate sample_point
+    <chr>      <chr>   <chr>    <int> <chr> <chr>   <int>       <dbl>        <int>
+  1 0fc618dc-~ 0000    msajc~     152 Phon~ SEGM~       6       20000           NA
+  2 0fc618dc-~ 0000    msajc~     152 Phon~ SEGM~       2       20000           NA
+  3 0fc618dc-~ 0000    msajc~     159 Phon~ SEGM~       9       20000           NA
+  # i 8 more variables: sample_start <int>, sample_dur <int>, labels <chr>,
+  #   attribute <chr>, start_item_id <int>, end_item_id <int>,
+  #   start_item_seq_idx <int>, end_item_seq_idx <int>
+  
+  -- Cache Status ----------------------------------------------------------------
+  
+  -- Cache Size Summary --
+  
+  i Total cache size: "0 B"
+  
+  -- Cache Status ----------------------------------------------------------------
+  
+  -- Cache Size Summary --
+  
+  i Total cache size: "0 B"
+  
+  -- Cache Files -----------------------------------------------------------------
+  i No cache files found
+  
+  -- Cache Files -----------------------------------------------------------------
+  i No cache files found
+  
+  -- Clean Old Cache Files -------------------------------------------------------
+  i Running in DRY RUN mode - no files will be deleted
+  
+  -- Cache Cleanup --
+  
+  i DRY RUN - no files will be deleted
+  
+  -- Cleaning quantify/enrich cache 
+  i No quantify/enrich cache found
+  i Would delete 1 file (112.00 B)
+  * test_cache.qs
+  i Would delete 1 file total
+  
+  -- Clean Old Cache Files -------------------------------------------------------
+  
+  -- Cache Cleanup --
+  
+  -- Cleaning quantify/enrich cache 
+  i No quantify/enrich cache found
+  ! Deleting 1 cache file older than 30 days (112.00 B)
+  v Deleted 1 file
+  v Deleted 1 file total
+  v Database metadata updated
+  Saving _problems/test_metadata_optimized-61.R
+  -- Summary of emuDB ------------------------------------------------------------
+  
+  Name: ae
+  UUID: "0fc618dc-8980-414d-8c7a-144a649ce199"
+  Directory:
+  'D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513704bbd528b/ae_emuDB'
+  Session count: 1
+  Bundle count: 7
+  Annotation item count: 736
+  Label count: 844
+  Link count: 785
+  
+  Schema check: 1 file(s) valid
+  FAIR artifacts: not generated yet (written after the first metadata write)
+  Quantify cache: empty
+  
+  -- Database configuration ------------------------------------------------------
+  
+  
+  -- SSFF track definitions 
+  
+  # A tibble: 2 x 4
+    name  columnName fileExtension fileFormat
+    <chr> <chr>      <chr>         <chr>     
+  1 dft   dft        dft           ssff      
+  2 fm    fm         fms           ssff      
+  
+  
+  -- Level definitions 
+  
+  # A tibble: 9 x 4
+    name         type    nrOfAttrDefs attrDefNames       
+    <chr>        <chr>          <int> <chr>              
+  1 Utterance    ITEM               1 Utterance;         
+  2 Intonational ITEM               1 Intonational;      
+  3 Intermediate ITEM               1 Intermediate;      
+  4 Word         ITEM               3 Word; Accent; Text;
+  5 Syllable     ITEM               1 Syllable;          
+  6 Phoneme      ITEM               1 Phoneme;           
+  7 Phonetic     SEGMENT            1 Phonetic;          
+  8 Tone         EVENT              1 Tone;              
+  9 Foot         ITEM               1 Foot;              
+  
+  
+  -- Link definitions 
+  
+  # A tibble: 9 x 3
+    type         superlevelName sublevelName
+    <chr>        <chr>          <chr>       
+  1 ONE_TO_MANY  Utterance      Intonational
+  2 ONE_TO_MANY  Intonational   Intermediate
+  3 ONE_TO_MANY  Intermediate   Word        
+  4 ONE_TO_MANY  Word           Syllable    
+  5 ONE_TO_MANY  Syllable       Phoneme     
+  6 MANY_TO_MANY Phoneme        Phonetic    
+  7 ONE_TO_MANY  Syllable       Tone        
+  8 ONE_TO_MANY  Intonational   Foot        
+  9 ONE_TO_MANY  Foot           Syllable    
+  
+  v Metadata updated for 1 bundle
+  Saving _problems/test_metadata_optimized-133.R
+  Saving _problems/test_metadata_optimized-135.R
+  v Metadata updated for 1 bundle
+  Saving _problems/test_metadata_optimized-158.R
+  v Database metadata updated
+  Saving _problems/test_metadata_optimized-182.R
+  Saving _problems/test_metadata_optimized-362.R
+  v Metadata updated for 1 bundle
+  Saving _problems/test_metadata_precedence-22.R
+  v Database metadata updated
+  Saving _problems/test_metadata_roundtrip-20.R
+  v Database metadata updated
+  Saving _problems/test_metadata_roundtrip-44.R
+  Saving _problems/test_metadata_safety-21.R
+  v Metadata updated for 1 bundle
+  Saving _problems/test_metadata_safety-36.R
+  Saving _problems/test_metadata_safety-40.R
+  v Metadata updated for 1 bundle
+  Saving _problems/test_metadata_safety-47.R
+  v Metadata updated for 1 bundle
+  Saving _problems/test_metadata_safety-58.R
+  v Metadata updated for 1 bundle
+  Saving _problems/test_metadata_safety-69.R
+  v Metadata updated for 1 bundle
+  Saving _problems/test_metadata_safety-83.R
+  v Metadata updated for 1 bundle
+  Saving _problems/test_metadata_safety-91.R
+  v Metadata updated for 1 bundle
+  Saving _problems/test_metadata_safety-102.R
+  v Metadata updated for 1 bundle
+  Saving _problems/test_metadata_safety-117.R
+  v Metadata updated for 1 session
+  Saving _problems/test_metadata_safety-135.R
+  v Metadata updated for 1 bundle
+  Saving _problems/test_metadata_safety-157.R
+  v Database metadata updated
+  Saving _problems/test_metadata_safety-165.R
+  v Database metadata updated
+  Saving _problems/test_metadata_safety-178.R
+  v Database metadata updated
+  Saving _problems/test_metadata_safety-196.R
+  v Metadata updated for 1 bundle
+  Saving _problems/test_quantify_cache_e2e-73.R
+  Saving _problems/test_quantify_corpus-145.R
+  Saving _problems/test_quantify_corpus-146.R
+  Saving _problems/test_quantify_corpus-155.R
+  Saving _problems/test_quantify_corpus-156.R
+  v Metadata updated for 1 bundle
+  Saving _problems/test_quantify_segment_list-171.R
+  # A tibble: 17 x 16
+     labels start   end db_uuid     session bundle start_item_id end_item_id level
+     <chr>  <dbl> <dbl> <chr>       <chr>   <chr>          <int>       <int> <chr>
+   1 t       567.  597. 0fc618dc-8~ 0000    msajc~           152         152 Phon~
+   2 t       373.  397. 0fc618dc-8~ 0000    msajc~           152         152 Phon~
+   3 t       798.  812. 0fc618dc-8~ 0000    msajc~           159         159 Phon~
+   4 t      1091. 1113. 0fc618dc-8~ 0000    msajc~           163         163 Phon~
+   5 t      2319. 2345. 0fc618dc-8~ 0000    msajc~           181         181 Phon~
+   6 t       380.  427. 0fc618dc-8~ 0000    msajc~           152         152 Phon~
+   7 t      1565. 1597. 0fc618dc-8~ 0000    msajc~           170         170 Phon~
+   8 t      2475. 2507. 0fc618dc-8~ 0000    msajc~           183         183 Phon~
+   9 t      1368. 1413. 0fc618dc-8~ 0000    msajc~           200         200 Phon~
+  10 t       372.  418. 0fc618dc-8~ 0000    msajc~           134         134 Phon~
+  # i 7 more rows
+  # i 7 more variables: attribute <chr>, start_item_seq_idx <int>,
+  #   end_item_seq_idx <int>, type <chr>, sample_start <int>, sample_end <int>,
+  #   sample_rate <dbl>
+  # A tibble: 1 x 3
+    Label Count Pct   
+    <chr> <int> <chr> 
+  1 t        17 100.0%
+  v Database metadata updated
+  Saving _problems/test_schema_validation-157.R
+  Saving _problems/test_schema_validation-158.R
+  v Metadata updated for 1 session
+  Saving _problems/test_speaker_norms-24.R
+  v Database metadata updated
+  Saving _problems/test_speaker_norms-32.R
+  v Database metadata updated
+  Saving _problems/test_speaker_norms-63.R
+  Saving _problems/test_superassp_contract-34.R
+  Saving _problems/test_superassp_contract-34.R
+  Saving _problems/test_superassp_contract-34.R
+  Saving _problems/test_superassp_contract-34.R
+  Saving _problems/test_worker_plan-33.R
+  [ FAIL 77 | WARN 137 | SKIP 14 | PASS 2181 ]
+  
+  ══ Skipped tests (14) ══════════════════════════════════════════════════════════
+  • On CRAN (9): 'test_metadata_optimized.R:25:3',
+    'test_metadata_optimized.R:92:3', 'test_metadata_optimized.R:211:3',
+    'test_metadata_optimized.R:235:3', 'test_metadata_optimized.R:263:3',
+    'test_metadata_optimized.R:285:3', 'test_metadata_optimized.R:366:3',
+    'test_navigation_contracts.R:127:3', 'test_vignettes.R:10:3'
+  • WP5.1: vctrs hands restore() a ptype with NA names for the S7-backed class;
+    fixed by the class merge (1): 'test_provenance_safety.R:47:3'
+  • source tree not available (running from an installed package) (3):
+    'test_doc_contracts.R:37:3', 'test_doc_contracts.R:124:3',
+    'test_doc_contracts.R:137:3'
+  • {furrr} is not installed (1): 'test_quantify_segment_list.R:203:3'
+  
+  ══ Failed tests ════════════════════════════════════════════════════════════════
+  ── Error ('test_arg_conventions.R:40:3'): set_metadata() takes reset; reset.before.add still works with a warning ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513705efb71b3\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer::set_metadata(corp, list(A = 1), session = "0000", bundle = "msajc003") at test_arg_conventions.R:40:3
+   2.   └─reindeer:::add_metadata(...)
+   3.     └─reindeer:::corpus_assign_metadata(...)
+   4.       └─reindeer:::.with_metadata_gate(...)
+   5.         └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   6.           └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   7.             ├─base::data.frame(...)
+   8.             └─base::sub(...)
+  ── Error ('test_auto_cmdi.R:13:3'): describe_corpus emits once, then is a no-op until metadata changes ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513706be3577c\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(ae, list(Project = "v07-autosync-test")) at test_auto_cmdi.R:13:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_auto_cmdi.R:26:3'): add_metadata auto-regenerates FAIR artifacts (no explicit describe_corpus call) ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_5137070985b03\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(ae, list(Project = "auto-regen-1")) at test_auto_cmdi.R:26:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_auto_cmdi.R:36:3'): a distinct metadata change bumps the artifacts automatically ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_5137045922fa0\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(ae, list(Project = "auto-regen-1")) at test_auto_cmdi.R:36:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_auto_cmdi.R:50:3'): drift guard skips regeneration when metadata is unchanged ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513701388c76\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(ae, list(Project = "steady")) at test_auto_cmdi.R:50:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_auto_cmdi.R:68:3'): bulk import suppresses per-row regeneration then emits once ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_5137025926618\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(ae, list(Project = "bulk")) at test_auto_cmdi.R:68:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_auto_cmdi.R:75:3'): writing identical metadata again rewrites no FAIR file ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513702a0ea58\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(ae, list(Project = "same")) at test_auto_cmdi.R:75:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_auto_cmdi.R:89:3'): a hand-written README is never overwritten ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_5137064f56bc4\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(ae, list(Project = "p")) at test_auto_cmdi.R:89:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_auto_cmdi.R:98:3'): auto-CMDI is on by default and regenerates every owned artifact in place ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_5137053cb3c57\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(ae, list(Project = "first")) at test_auto_cmdi.R:98:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_auto_cmdi.R:114:3'): a hand-written CITATION.cff is never overwritten ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_51370d921827\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(ae, list(Project = "p")) at test_auto_cmdi.R:114:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_classed_conditions.R:52:3'): auto-CMDI failure warns with a classed condition and keeps the write ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_51370265a6e01\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+       ▆
+    1. ├─testthat::expect_warning(...) at test_classed_conditions.R:52:3
+    2. │ └─testthat:::expect_condition_matching_(...)
+    3. │   └─testthat:::quasi_capture(...)
+    4. │     ├─testthat (local) .capture(...)
+    5. │     │ └─base::withCallingHandlers(...)
+    6. │     └─rlang::eval_bare(quo_get_expr(.quo), quo_get_env(.quo))
+    7. └─reindeer:::add_metadata(corp, list(Project = "p"))
+    8.   └─reindeer:::corpus_assign_metadata(...)
+    9.     └─reindeer:::.with_metadata_gate(...)
+   10.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   11.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   12.           ├─base::data.frame(...)
+   13.           └─base::sub(...)
+  ── Error ('test_cmdi_session.R:16:3'): session-cmdi writes session + bundle records in the session dirs ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_51370511fc6d\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_cmdi_session.R:16:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_cmdi_session.R:29:3'): session record is a media-session profile with actor Age/Sex/Education ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_51370505720\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_cmdi_session.R:29:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_cmdi_session.R:49:3'): bundle record references its EAF as a WrittenResource ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513706ddc636a\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_cmdi_session.R:49:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_cmdi_session.R:71:3'): collection hierarchy links corpus -> session -> bundle ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513703a957306\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_cmdi_session.R:71:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_cmdi_validation.R:48:3'): default CMDI is a fully-populated speech-corpus-with-participants record ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_51370140e744\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_cmdi_validation.R:48:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_demo_corpus.R:6:3'): demo_corpus() works offline and supports the documented workflow ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\emuR_demoData\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer::demo_corpus() at test_demo_corpus.R:6:3
+   2.   └─reindeer::corpus(file.path(demodir, "ae_emuDB"), verbose = verbose)
+   3.     └─reindeer:::gather_metadata(corpus_obj, verbose = verbose)
+   4.       └─reindeer:::.metadata_needs_refresh(con, basePath, db_uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_demo_corpus.R:30:3'): demo_corpus() is cheap on repeat calls ───
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\emuR_demoData\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer::demo_corpus() at test_demo_corpus.R:30:3
+   2.   └─reindeer::corpus(file.path(demodir, "ae_emuDB"), verbose = verbose)
+   3.     └─reindeer:::gather_metadata(corpus_obj, verbose = verbose)
+   4.       └─reindeer:::.metadata_needs_refresh(con, basePath, db_uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_describe.R:65:3'): describe handles project/funding metadata when present ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513705737323c\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_describe.R:65:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_describe.R:131:3'): CITATION.cff uses METADATA.json team entries when present ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_5137039721a3c\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_describe.R:131:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_describe.R:171:3'): summary(corpus) reports schema, FAIR and cache status ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_51370f614a98\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(corp, list(Project = "p")) at test_describe.R:171:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_describe.R:182:3'): CITATION.cff is valid YAML with authors and identifiers ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513701b1e2e3d\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer::set_metadata(...) at test_describe.R:182:3
+   2.   └─reindeer:::add_metadata(...)
+   3.     └─reindeer:::corpus_assign_metadata(...)
+   4.       └─reindeer:::.with_metadata_gate(...)
+   5.         └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   6.           └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   7.             ├─base::data.frame(...)
+   8.             └─base::sub(...)
+  ── Error ('test_describe.R:192:3'): array-valued metadata (team) can be updated ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513705a3b5295\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer::set_metadata(corp, list(team = list(list(name = "A B")))) at test_describe.R:192:3
+   2.   └─reindeer:::add_metadata(...)
+   3.     └─reindeer:::corpus_assign_metadata(...)
+   4.       └─reindeer:::.with_metadata_gate(...)
+   5.         └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   6.           └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   7.             ├─base::data.frame(...)
+   8.             └─base::sub(...)
+  ── Error ('test_dsp_parameters_norms.R:75:3'): legacy <db>.meta_json is read when METADATA.json is absent ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513705d5c3368\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::gather_metadata(ae, verbose = FALSE) at test_dsp_parameters_norms.R:75:3
+   2.   └─reindeer:::.metadata_needs_refresh(con, basePath, db_uuid)
+   3.     └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   4.       ├─base::data.frame(...)
+   5.       └─base::sub(...)
+  ── Error ('test_dsp_parameters_norms.R:92:3'): METADATA.json shadows legacy .meta_json at the same level ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513703255259c\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::gather_metadata(ae, verbose = FALSE) at test_dsp_parameters_norms.R:92:3
+   2.   └─reindeer:::.metadata_needs_refresh(con, basePath, db_uuid)
+   3.     └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   4.       ├─base::data.frame(...)
+   5.       └─base::sub(...)
+  ── Error ('test_fair_coherence.R:14:3'): flat database-level metadata reaches the rendered README ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_5137057bf7000\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(ae, list(Funder = "CoherenceFunder")) at test_fair_coherence.R:14:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_fair_coherence.R:30:3'): participant metadata reaches the CMDI as a speaker count ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513702fdb61e\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_fair_coherence.R:30:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_fair_coherence.R:59:3'): README lists recorded participant attribute fields ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513706e1bd00\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_fair_coherence.R:59:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_fair_coherence.R:84:3'): participants are built from resolved metadata, not just legacy files ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_51370744438e9\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_fair_coherence.R:84:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_import_bundle.R:13:3'): import_bundle creates a new session/bundle, writes metadata, and imports media ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_51370473123a\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::import_bundle(...) at test_import_bundle.R:13:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_needs_refresh(...)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_import_bundle.R:41:3'): import_bundle replays registered track generators for the new bundle only ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513707d4920a7\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::import_bundle(...) at test_import_bundle.R:41:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_needs_refresh(...)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Failure ('test_import_bundle.R:113:3'): import_session applies session-level metadata to every bundle, with per-bundle override ──
+  Expected `as.character(m1$Age)` to equal "50".
+  Differences:
+  `actual`:       
+  `expected`: "50"
+  
+  ── Failure ('test_import_bundle.R:114:3'): import_session applies session-level metadata to every bundle, with per-bundle override ──
+  Expected `as.character(m1$Gender)` to equal "F".
+  Differences:
+  `actual`:      
+  `expected`: "F"
+  
+  ── Failure ('test_import_bundle.R:115:3'): import_session applies session-level metadata to every bundle, with per-bundle override ──
+  Expected `as.character(m2$Age)` to equal "50".
+  Differences:
+  `actual`:       
+  `expected`: "50"
+  
+  ── Failure ('test_import_bundle.R:116:3'): import_session applies session-level metadata to every bundle, with per-bundle override ──
+  Expected `as.character(m2$Gender)` to equal "M".
+  Differences:
+  `actual`:      
+  `expected`: "M"
+  
+  ── Error ('test_import_bundle.R:151:3'): import_media() imports many files, checks them first, applies metadata ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513705adf610e\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer::import_media(...) at test_import_bundle.R:151:3
+   2.   └─reindeer:::import_bundle(...)
+   3.     └─reindeer:::corpus_assign_metadata(...)
+   4.       └─reindeer:::.with_metadata_gate(...)
+   5.         └─reindeer:::.metadata_needs_refresh(...)
+   6.           └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   7.             ├─base::data.frame(...)
+   8.             └─base::sub(...)
+  ── Error ('test_lazy_fork.R:36:3'): nrow -> quantify -> biographize -> collect keeps every step ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513703f85ff3\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(fx$corp, list(Gender = "f")) at test_lazy_fork.R:36:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_metadata_optimized.R:61:3'): Metadata inheritance works correctly (3 levels) ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513701493df4\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(ae, list(Country = "USA", Language = "English")) at test_metadata_optimized.R:61:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Failure ('test_metadata_optimized.R:131:5'): Programmatic metadata assignment via bracket notation works ──
+  Expected `{ ... }` not to throw any errors.
+  Actually got a <simpleError> with message:
+    invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513701e224575\ae_emuDB/?', reason 'Invalid back reference'
+  ── Error ('test_metadata_optimized.R:135:5'): Programmatic metadata assignment via bracket notation works ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513701e224575\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::gather_metadata(ae, verbose = FALSE) at test_metadata_optimized.R:135:5
+   2.   └─reindeer:::.metadata_needs_refresh(con, basePath, db_uuid)
+   3.     └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   4.       ├─base::data.frame(...)
+   5.       └─base::sub(...)
+  ── Error ('test_metadata_optimized.R:158:5'): Type changes overwrite the previous value (idempotent upsert) ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513703cb915fb\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_metadata_optimized.R:158:5
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_metadata_optimized.R:182:3'): Excel export/import round-trip works ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513704d3b2a19\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(ae, list(Project = "TestProject", Year = 2024)) at test_metadata_optimized.R:182:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Failure ('test_metadata_optimized.R:362:3'): gather_metadata accepts auto-stubbed bundles without error ──
+  Expected `gather_metadata(ae, verbose = FALSE)` not to throw any errors.
+  Actually got a <simpleError> with message:
+    invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_5137030e11c5c\ae_emuDB/?', reason 'Invalid back reference'
+  ── Error ('test_metadata_precedence.R:22:7'): metadata precedence holds for random writes at the three levels ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_51370477c590b\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer::set_metadata(...) at test_metadata_precedence.R:22:7
+   2.   └─reindeer:::add_metadata(...)
+   3.     └─reindeer:::corpus_assign_metadata(...)
+   4.       └─reindeer:::.with_metadata_gate(...)
+   5.         └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   6.           └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   7.             ├─base::data.frame(...)
+   8.             └─base::sub(...)
+  ── Error ('test_metadata_roundtrip.R:14:3'): nested metadata values survive the cache round trip ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513704b9464ac\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+       ▆
+    1. ├─testthat::expect_no_warning(...) at test_metadata_roundtrip.R:14:3
+    2. │ └─testthat:::expect_no_(...)
+    3. │   └─testthat:::quasi_capture(enquo(object), NULL, capture)
+    4. │     ├─testthat (local) .capture(...)
+    5. │     │ ├─base::withRestarts(...)
+    6. │     │ │ └─base (local) withOneRestart(expr, restarts[[1L]])
+    7. │     │ │   └─base (local) doWithOneRestart(return(expr), restart)
+    8. │     │ └─base::withCallingHandlers(...)
+    9. │     └─rlang::eval_bare(quo_get_expr(.quo), quo_get_env(.quo))
+   10. └─reindeer:::add_metadata(...)
+   11.   └─reindeer:::corpus_assign_metadata(...)
+   12.     └─reindeer:::.with_metadata_gate(...)
+   13.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   14.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   15.           ├─base::data.frame(...)
+   16.           └─base::sub(...)
+  ── Error ('test_metadata_roundtrip.R:39:3'): scalar and vector metadata still round-trip ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_5137061686707\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_metadata_roundtrip.R:39:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_metadata_safety.R:21:3'): first write to a legacy-only level keeps the legacy fields ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513706976813\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::gather_metadata(fx$corp, verbose = FALSE) at test_metadata_safety.R:21:3
+   2.   └─reindeer:::.metadata_needs_refresh(con, basePath, db_uuid)
+   3.     └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   4.       ├─base::data.frame(...)
+   5.       └─base::sub(...)
+  ── Failure ('test_metadata_safety.R:35:3'): Date and POSIXct metadata are written as ISO-8601 strings ──
+  Expected `add_metadata(...)` not to throw any errors.
+  Actually got a <simpleError> with message:
+    invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_51370e374682\ae_emuDB/?', reason 'Invalid back reference'
+  ── Error ('test_metadata_safety.R:40:3'): Date and POSIXct metadata are written as ISO-8601 strings ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_51370e374682\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::gather_metadata(fx$corp, verbose = FALSE) at test_metadata_safety.R:40:3
+   2.   └─reindeer:::.metadata_needs_refresh(con, basePath, db_uuid)
+   3.     └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   4.       ├─base::data.frame(...)
+   5.       └─base::sub(...)
+  ── Error ('test_metadata_safety.R:47:3'): a field with integer and double values is a double, not truncated ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513706a1043b4\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_metadata_safety.R:47:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_metadata_safety.R:58:3'): a field mixing numbers and text becomes character ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513704d9926e2\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_metadata_safety.R:58:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_metadata_safety.R:69:3'): reopening a corpus sees external METADATA.json edits ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513707ac321e4\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_metadata_safety.R:69:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_metadata_safety.R:83:3'): our own writes do not trigger a needless rescan ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_5137075a43b8d\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_metadata_safety.R:83:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_metadata_safety.R:91:3'): an external edit made after our write is still detected ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_51370797f14f4\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_metadata_safety.R:91:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_metadata_safety.R:102:3'): a malformed metadata file aborts, names the file, keeps the cache ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_51370281b1bf6\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_metadata_safety.R:102:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_metadata_safety.R:117:3'): reset.before.add refreshes the cache, not only the file ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513703b5fae2\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_metadata_safety.R:117:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_metadata_safety.R:135:3'): bracket selectors match whole names and accept empty assignment ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513705c786b84\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. ├─base::`[<-`(`*tmp*`, "0000", , value = `<named list>`) at test_metadata_safety.R:135:3
+   2. └─reindeer:::`[<-.corpus`(`*tmp*`, "0000", , value = `<named list>`) at test_metadata_safety.R:135:3
+   3.   └─reindeer:::corpus_assign_metadata(x, i, j, value)
+   4.     └─reindeer:::.with_metadata_gate(...)
+   5.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   6.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   7.           ├─base::data.frame(...)
+   8.           └─base::sub(...)
+  ── Error ('test_metadata_safety.R:157:3'): Excel import is all-or-nothing and keeps numeric types ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513703042280e\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::import_metadata(fx$corp, good) at test_metadata_safety.R:157:3
+   2.   └─reindeer:::add_metadata(...)
+   3.     └─reindeer:::corpus_assign_metadata(...)
+   4.       └─reindeer:::.with_metadata_gate(...)
+   5.         └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   6.           └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   7.             ├─base::data.frame(...)
+   8.             └─base::sub(...)
+  ── Error ('test_metadata_safety.R:165:3'): biographize() needs no corpus argument and keeps input row order ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_5137018d24d40\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(corp, list(Gender = "f")) at test_metadata_safety.R:165:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_metadata_safety.R:178:3'): set_metadata() takes a list, a data.frame or a workbook path ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_5137044386473\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer::set_metadata(corp, list(Project = "p")) at test_metadata_safety.R:178:3
+   2.   └─reindeer:::add_metadata(...)
+   3.     └─reindeer:::corpus_assign_metadata(...)
+   4.       └─reindeer:::.with_metadata_gate(...)
+   5.         └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   6.           └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   7.             ├─base::data.frame(...)
+   8.             └─base::sub(...)
+  ── Error ('test_metadata_safety.R:196:3'): export_metadata() writes raw per-level values and round-trips ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_513704def436f\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(a, list(Project = "P")) at test_metadata_safety.R:196:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_quantify_cache_e2e.R:72:3'): changing speaker metadata invalidates only the affected rows ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_51370473a7738\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer::set_metadata(...) at test_quantify_cache_e2e.R:72:3
+   2.   └─reindeer:::add_metadata(...)
+   3.     └─reindeer:::corpus_assign_metadata(...)
+   4.       └─reindeer:::.with_metadata_gate(...)
+   5.         └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   6.           └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   7.             ├─base::data.frame(...)
+   8.             └─base::sub(...)
+  ── Failure ('test_quantify_corpus.R:143:3'): quantify.corpus runs end-to-end with a real superassp function (smoke test) ──
+  Expected `quantify(ae, .using = superassp::trk_rms, .verbose = FALSE)` not to throw any errors.
+  Actually got a <reindeer_dsp_error> with message:
+    `superassp::trk_rms()` wrote no '.rms' file; no track was registered.
+    x 0000/msajc003: no msajc003.rms was written
+  ── Failure ('test_quantify_corpus.R:146:3'): quantify.corpus runs end-to-end with a real superassp function (smoke test) ──
+  Expected `length(list.files(ae@basePath, "\\.rms$", recursive = TRUE))` > 0.
+  Actual comparison: 0.0 <= 0.0
+  Difference: 0.0 <= 0
+  ── Failure ('test_quantify_corpus.R:155:3'): quantify.corpus runs end-to-end with a real superassp function (smoke test) ──
+  Expected `any(is_new_entry)` to be TRUE.
+  Differences:
+  `actual`:   FALSE
+  `expected`: TRUE 
+  
+  ── Error ('test_quantify_corpus.R:156:3'): quantify.corpus runs end-to-end with a real superassp function (smoke test) ──
+  <subscriptOutOfBoundsError/error/condition>
+  Error in `cfg$ssffTrackDefinitions[is_new_entry][[1]]`: subscript out of bounds
+  ── Error ('test_quantify_segment_list.R:171:3'): quantify with metadata derivation works ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_51370648f4f0c\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. ├─base::`[<-`(`*tmp*`, "0000", "msajc003", value = `<named list>`) at test_quantify_segment_list.R:171:3
+   2. └─reindeer:::`[<-.corpus`(`*tmp*`, "0000", "msajc003", value = `<named list>`) at test_quantify_segment_list.R:171:3
+   3.   └─reindeer:::corpus_assign_metadata(x, i, j, value)
+   4.     └─reindeer:::.with_metadata_gate(...)
+   5.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   6.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   7.           ├─base::data.frame(...)
+   8.           └─base::sub(...)
+  ── Failure ('test_schema_validation.R:157:3'): flat Age/Gender are validated on write at every level (F1.1) ──
+  Expected `set_metadata(ae, list(Age = 6, Gender = "Female"))` not to throw any errors.
+  Actually got a <simpleError> with message:
+    invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_5137087b4cb0\ae_emuDB/?', reason 'Invalid back reference'
+  ── Failure ('test_schema_validation.R:158:3'): flat Age/Gender are validated on write at every level (F1.1) ──
+  Expected `set_metadata(ae, list(Age = "34"))` not to throw any errors.
+  Actually got a <simpleError> with message:
+    invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_5137087b4cb0\ae_emuDB/?', reason 'Invalid back reference'
+  ── Error ('test_speaker_norms.R:24:5'): session-level Age/Gender change formant output ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_5137036654328\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(...) at test_speaker_norms.R:24:5
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_speaker_norms.R:32:3'): database-level Age/Gender change formant output ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_5137042622ba7\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(fx$corp, list(Age = 6, Gender = "Female")) at test_speaker_norms.R:32:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Error ('test_speaker_norms.R:63:3'): a routine that cannot receive any norm triggers one warning per call ──
+  Error in `sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "", normalizePath(files, mustWork = FALSE))`: invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\Rtmpw9htlr\reindeer_ae_51370356c7e46\ae_emuDB/?', reason 'Invalid back reference'
+  Backtrace:
+      ▆
+   1. └─reindeer:::add_metadata(fx$corp, list(Age = 6, Gender = "Female")) at test_speaker_norms.R:63:3
+   2.   └─reindeer:::corpus_assign_metadata(...)
+   3.     └─reindeer:::.with_metadata_gate(...)
+   4.       └─reindeer:::.metadata_record_mtime(con, corpus_obj@basePath, corpus_obj@.uuid)
+   5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+   6.           ├─base::data.frame(...)
+   7.           └─base::sub(...)
+  ── Failure ('test_superassp_contract.R:34:5'): toFile = TRUE writes <bundle>.<ext> next to the signal ──
+  Expected `file.exists(out)` to be TRUE.
+  Differences:
+  `actual`:   FALSE
+  `expected`: TRUE 
+  
+  trk_formant_forest
+  ── Failure ('test_superassp_contract.R:34:5'): toFile = TRUE writes <bundle>.<ext> next to the signal ──
+  Expected `file.exists(out)` to be TRUE.
+  Differences:
+  `actual`:   FALSE
+  `expected`: TRUE 
+  
+  trk_pitch_ksv
+  ── Failure ('test_superassp_contract.R:34:5'): toFile = TRUE writes <bundle>.<ext> next to the signal ──
+  Expected `file.exists(out)` to be TRUE.
+  Differences:
+  `actual`:   FALSE
+  `expected`: TRUE 
+  
+  trk_rms
+  ── Failure ('test_superassp_contract.R:34:5'): toFile = TRUE writes <bundle>.<ext> next to the signal ──
+  Expected `file.exists(out)` to be TRUE.
+  Differences:
+  `actual`:   FALSE
+  `expected`: TRUE 
+  
+  trk_dft_spectrum
+  ── Failure ('test_worker_plan.R:32:3'): quantify(corpus, .using=) works under multisession ──
+  Expected `quantify(...)` not to throw any errors.
+  Actually got a <reindeer_dsp_error> with message:
+    `superassp::trk_rms()` wrote no '.rms' file; no track was registered.
+    x 0000/msajc003: no msajc003.rms was written
+  
+  [ FAIL 77 | WARN 137 | SKIP 14 | PASS 2181 ]
+  Error:
+  ! Test failures.
+  Warning message:
+  call dbDisconnect() when finished working with a connection 
+  Execution halted
+* checking for unstated dependencies in vignettes ... OK
+* checking package vignettes ... OK
+* checking re-building of vignette outputs ... ERROR
+Error(s) in re-building vignettes:
+--- re-building 'annotating.Rmd' using rmarkdown
+
+Quitting from annotating.Rmd:19-22 [load]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<error/rlang_error>
+Error in `sub()`:
+! invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\RtmpAv2Alg\emuR_demoData\ae_emuDB/?', reason 'Invalid back reference'
+---
+Backtrace:
+    ▆
+ 1. └─reindeer::demo_corpus()
+ 2.   └─reindeer::corpus(file.path(demodir, "ae_emuDB"), verbose = verbose)
+ 3.     └─reindeer:::gather_metadata(corpus_obj, verbose = verbose)
+ 4.       └─reindeer:::.metadata_needs_refresh(con, basePath, db_uuid)
+ 5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+ 6.           ├─base::data.frame(...)
+ 7.           └─base::sub(...)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Error: processing vignette 'annotating.Rmd' failed with diagnostics:
+invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\RtmpAv2Alg\emuR_demoData\ae_emuDB/?', reason 'Invalid back reference'
+--- failed re-building 'annotating.Rmd'
+
+--- re-building 'archiving.Rmd' using rmarkdown
+Warning: call dbDisconnect() when finished working with a connection
+
+Quitting from archiving.Rmd:10-16 [setup]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<error/rlang_error>
+Error in `sub()`:
+! invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\RtmpAv2Alg\emuR_demoData\ae_emuDB/?', reason 'Invalid back reference'
+---
+Backtrace:
+    ▆
+ 1. └─reindeer::demo_corpus()
+ 2.   └─reindeer::corpus(file.path(demodir, "ae_emuDB"), verbose = verbose)
+ 3.     └─reindeer:::gather_metadata(corpus_obj, verbose = verbose)
+ 4.       └─reindeer:::.metadata_needs_refresh(con, basePath, db_uuid)
+ 5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+ 6.           ├─base::data.frame(...)
+ 7.           └─base::sub(...)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Error: processing vignette 'archiving.Rmd' failed with diagnostics:
+invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\RtmpAv2Alg\emuR_demoData\ae_emuDB/?', reason 'Invalid back reference'
+--- failed re-building 'archiving.Rmd'
+
+--- re-building 'building_a_corpus.Rmd' using rmarkdown
+
+Quitting from building_a_corpus.Rmd:32-41 [import]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<error/rlang_error>
+Error in `sub()`:
+! invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\RtmpAv2Alg\emuR_demoData\ae_emuDB/?', reason 'Invalid back reference'
+---
+Backtrace:
+    ▆
+ 1. ├─base::list.files(...)
+ 2. ├─base::file.path(demo_corpus()@basePath, "0000_ses")
+ 3. └─reindeer::demo_corpus()
+ 4.   └─reindeer::corpus(file.path(demodir, "ae_emuDB"), verbose = verbose)
+ 5.     └─reindeer:::gather_metadata(corpus_obj, verbose = verbose)
+ 6.       └─reindeer:::.metadata_needs_refresh(con, basePath, db_uuid)
+ 7.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+ 8.           ├─base::data.frame(...)
+ 9.           └─base::sub(...)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Error: processing vignette 'building_a_corpus.Rmd' failed with diagnostics:
+invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\RtmpAv2Alg\emuR_demoData\ae_emuDB/?', reason 'Invalid back reference'
+--- failed re-building 'building_a_corpus.Rmd'
+
+--- re-building 'getting_started.Rmd' using rmarkdown
+
+Quitting from getting_started.Rmd:21-24 [open]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<error/rlang_error>
+Error in `sub()`:
+! invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\RtmpAv2Alg\emuR_demoData\ae_emuDB/?', reason 'Invalid back reference'
+---
+Backtrace:
+    ▆
+ 1. └─reindeer::demo_corpus()
+ 2.   └─reindeer::corpus(file.path(demodir, "ae_emuDB"), verbose = verbose)
+ 3.     └─reindeer:::gather_metadata(corpus_obj, verbose = verbose)
+ 4.       └─reindeer:::.metadata_needs_refresh(con, basePath, db_uuid)
+ 5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+ 6.           ├─base::data.frame(...)
+ 7.           └─base::sub(...)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Error: processing vignette 'getting_started.Rmd' failed with diagnostics:
+invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\RtmpAv2Alg\emuR_demoData\ae_emuDB/?', reason 'Invalid back reference'
+--- failed re-building 'getting_started.Rmd'
+
+--- re-building 'interoperability.Rmd' using rmarkdown
+
+Quitting from interoperability.Rmd:10-14 [setup]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<error/rlang_error>
+Error in `sub()`:
+! invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\RtmpAv2Alg\emuR_demoData\ae_emuDB/?', reason 'Invalid back reference'
+---
+Backtrace:
+    ▆
+ 1. └─reindeer::demo_corpus()
+ 2.   └─reindeer::corpus(file.path(demodir, "ae_emuDB"), verbose = verbose)
+ 3.     └─reindeer:::gather_metadata(corpus_obj, verbose = verbose)
+ 4.       └─reindeer:::.metadata_needs_refresh(con, basePath, db_uuid)
+ 5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+ 6.           ├─base::data.frame(...)
+ 7.           └─base::sub(...)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Error: processing vignette 'interoperability.Rmd' failed with diagnostics:
+invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\RtmpAv2Alg\emuR_demoData\ae_emuDB/?', reason 'Invalid back reference'
+--- failed re-building 'interoperability.Rmd'
+
+--- re-building 'metadata.Rmd' using rmarkdown
+
+Quitting from metadata.Rmd:10-17 [setup]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<error/rlang_error>
+Error in `sub()`:
+! invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\RtmpAv2Alg\emuR_demoData\ae_emuDB/?', reason 'Invalid back reference'
+---
+Backtrace:
+    ▆
+ 1. └─reindeer::demo_corpus()
+ 2.   └─reindeer::corpus(file.path(demodir, "ae_emuDB"), verbose = verbose)
+ 3.     └─reindeer:::gather_metadata(corpus_obj, verbose = verbose)
+ 4.       └─reindeer:::.metadata_needs_refresh(con, basePath, db_uuid)
+ 5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+ 6.           ├─base::data.frame(...)
+ 7.           └─base::sub(...)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Error: processing vignette 'metadata.Rmd' failed with diagnostics:
+invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\RtmpAv2Alg\emuR_demoData\ae_emuDB/?', reason 'Invalid back reference'
+--- failed re-building 'metadata.Rmd'
+
+--- re-building 'migrating.Rmd' using rmarkdown
+--- finished re-building 'migrating.Rmd'
+
+--- re-building 'querying.Rmd' using rmarkdown
+
+Quitting from querying.Rmd:10-16 [setup]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<error/rlang_error>
+Error in `sub()`:
+! invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\RtmpAv2Alg\emuR_demoData\ae_emuDB/?', reason 'Invalid back reference'
+---
+Backtrace:
+    ▆
+ 1. └─reindeer::demo_corpus()
+ 2.   └─reindeer::corpus(file.path(demodir, "ae_emuDB"), verbose = verbose)
+ 3.     └─reindeer:::gather_metadata(corpus_obj, verbose = verbose)
+ 4.       └─reindeer:::.metadata_needs_refresh(con, basePath, db_uuid)
+ 5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+ 6.           ├─base::data.frame(...)
+ 7.           └─base::sub(...)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Error: processing vignette 'querying.Rmd' failed with diagnostics:
+invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\RtmpAv2Alg\emuR_demoData\ae_emuDB/?', reason 'Invalid back reference'
+--- failed re-building 'querying.Rmd'
+
+--- re-building 'speaker_aware.Rmd' using rmarkdown
+
+Quitting from speaker_aware.Rmd:10-21 [setup]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+<error/rlang_error>
+Error in `sub()`:
+! invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\RtmpAv2Alg\emuR_demoData\ae_emuDB/?', reason 'Invalid back reference'
+---
+Backtrace:
+    ▆
+ 1. └─reindeer::demo_corpus()
+ 2.   └─reindeer::corpus(file.path(demodir, "ae_emuDB"), verbose = verbose)
+ 3.     └─reindeer:::gather_metadata(corpus_obj, verbose = verbose)
+ 4.       └─reindeer:::.metadata_needs_refresh(con, basePath, db_uuid)
+ 5.         └─reindeer:::.metadata_files_mtime(con, basePath, db_uuid)
+ 6.           ├─base::data.frame(...)
+ 7.           └─base::sub(...)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Error: processing vignette 'speaker_aware.Rmd' failed with diagnostics:
+invalid regular expression '^D:\temp\2026_10_25_10_04_01_31272\RtmpAv2Alg\emuR_demoData\ae_emuDB/?', reason 'Invalid back reference'
+--- failed re-building 'speaker_aware.Rmd'
+
+SUMMARY: processing the following files failed:
+  'annotating.Rmd' 'archiving.Rmd' 'building_a_corpus.Rmd'
+  'getting_started.Rmd' 'interoperability.Rmd' 'metadata.Rmd'
+  'querying.Rmd' 'speaker_aware.Rmd'
+
+Error: Vignette re-building failed.
+Execution halted
+
+* checking PDF version of manual ... [21s] OK
+* checking HTML version of manual ... OK
+* DONE
+Status: 3 ERRORs, 1 NOTE
