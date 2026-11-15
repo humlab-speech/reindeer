@@ -49,11 +49,55 @@ test_that("read_eaf warns about annotations without a time", {
   expect_true(any(grepl("resolvable time", w)))
 })
 
-test_that("write_eaf warns when ms rounding changes boundaries", {
+test_that("write_eaf informs once about ms rounding, warns on collapse", {
   segs <- tibble::tibble(level = "Phonetic", labels = c("a", "b"),
                          start = c(0, 100.4), end = c(100.4, 200))
   out <- tempfile(fileext = ".eaf"); on.exit(unlink(out))
-  expect_warning(write_eaf(segs, out), "rounded", class = "reindeer_eaf_warning")
+  rlang::reset_message_verbosity("reindeer_eaf_rounding")
+  expect_message(write_eaf(segs, out), "rounded")
+  expect_no_message(write_eaf(segs, out))
+  tiny <- tibble::tibble(level = "P", labels = "a", start = 10.1, end = 10.3)
+  expect_warning(write_eaf(tiny, out), "collapsed", class = "reindeer_eaf_warning")
+})
+
+test_that("write_eaf gives every annotation its own time slots", {
+  segs <- tibble::tibble(level = c("A", "A", "B"), labels = c("x", "y", "z"),
+                         start = c(0, 100, 0), end = c(100, 200, 100))
+  out <- tempfile(fileext = ".eaf"); on.exit(unlink(out))
+  write_eaf(segs, out)
+  doc <- xml2::read_xml(out)
+  anns <- xml2::xml_find_all(doc, "//ALIGNABLE_ANNOTATION")
+  refs <- c(xml2::xml_attr(anns, "TIME_SLOT_REF1"), xml2::xml_attr(anns, "TIME_SLOT_REF2"))
+  expect_false(anyDuplicated(refs) > 0)
+  vals <- as.numeric(xml2::xml_attr(xml2::xml_find_all(doc, "//TIME_SLOT"), "TIME_VALUE"))
+  expect_false(is.unsorted(vals))
+  expect_equal(length(xml2::xml_find_all(doc, "//CONSTRAINT")), 4L)
+})
+
+test_that("write_eaf drops duplicate rows from many-to-many results", {
+  segs <- tibble::tibble(level = "P", labels = c("a", "a", "b"),
+                         start = c(0, 0, 50), end = c(50, 50, 90))
+  out <- tempfile(fileext = ".eaf"); on.exit(unlink(out))
+  write_eaf(segs, out)
+  expect_equal(nrow(read_eaf(out)), 2L)
+})
+
+test_that("write_eaf output validates against the EAF 3.0 schema", {
+  skip_on_cran()
+  xsd <- tempfile(fileext = ".xsd"); on.exit(unlink(xsd), add = TRUE)
+  ok <- tryCatch({
+    suppressWarnings(utils::download.file(
+      "https://www.mpi.nl/tools/elan/EAFv3.0.xsd", xsd, quiet = TRUE))
+    TRUE
+  }, error = function(e) FALSE)
+  skip_if_not(ok, "EAF XSD not reachable")
+  segs <- tibble::tibble(
+    level = c("Word", "Phonetic"), labels = c("w", "a"),
+    start = c(0, 10), end = c(100, 40))
+  out <- tempfile(fileext = ".eaf"); on.exit(unlink(out), add = TRUE)
+  write_eaf(segs, out, media_url = "a.wav", parents = c(Phonetic = "Word"))
+  res <- xml2::xml_validate(xml2::read_xml(out), xml2::read_xml(xsd))
+  expect_true(res, info = paste(attr(res, "errors"), collapse = "; "))
 })
 
 test_that("write_eaf is silent for whole-ms boundaries", {
@@ -73,8 +117,6 @@ test_that("write_eaf refuses overlapping annotations on one tier", {
   segs <- tibble::tibble(level = "P", labels = c("a", "a"),
                          start = c(0, 5), end = c(10, 15))
   expect_error(write_eaf(segs, tempfile()), "overlapping", class = "reindeer_eaf_error")
-  dup <- tibble::tibble(level = "P", labels = "a", start = c(0, 0), end = c(10, 10))
-  expect_error(write_eaf(dup, tempfile()), class = "reindeer_eaf_error")
 })
 
 test_that("write_eaf writes PARENT_REF and Included_In for `parents`", {

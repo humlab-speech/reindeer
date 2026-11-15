@@ -4,7 +4,7 @@
 #
 # ELAN's Annotation Format (.eaf) is an XML file with a TIME_ORDER section
 # enumerating time slots (ms granularity) and TIER sections referencing those
-# slots by ID. We write a minimal but valid EAF 2.8 doc that ELAN accepts.
+# slots by ID. We write a minimal EAF 3.0 document.
 #
 # Hierarchy is encoded via TIER@PARENT_REF + LINGUISTIC_TYPE_REF. Callers pass
 # it as `parents` (child level -> parent level); child tiers use the
@@ -13,7 +13,8 @@
 
 # Internal: ISO 8601 timestamp for the EAF DATE attribute.
 .eaf_now <- function() {
-  format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z")
+  sub("([+-][0-9]{2})([0-9]{2})$", "\\1:\\2",
+      format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z"))
 }
 
 # Internal: one tier's annotations as a tibble (vectorised over the nodeset).
@@ -130,8 +131,8 @@ read_eaf <- function(path) {
     n <- sum(s[-1L] < e[-length(e)])
     if (n > 0L) {
       .eaf_abort(c(
-        "Tier {.val {lvl}} has {n} overlapping annotation{?s}; ELAN needs non-overlapping tiers.",
-        "i" = "Duplicate rows (many-to-many links) are a common cause; try {.fn dplyr::distinct}."))
+        "Tier {.val {lvl}} has {n} overlapping annotation{?s}; EAF tiers cannot overlap.",
+        "i" = "A level with several attributes puts them on one tier; filter {.field attribute} first."))
     }
   }
   for (child in names(parents)) {
@@ -147,12 +148,21 @@ read_eaf <- function(path) {
   invisible(NULL)
 }
 
-# Internal: write a minimal EAF 2.8 document from a long-form tibble.
+# Internal: identical rows (same level, times, label, items) carry no extra
+# information; many-to-many query results repeat them.
+.eaf_dedupe <- function(df) {
+  keys <- intersect(c("level", "attribute", "start", "end", "labels",
+                      "start_item_id", "end_item_id"), names(df))
+  df[!duplicated(df[, keys, drop = FALSE]), , drop = FALSE]
+}
+
+# Internal: write a minimal EAF 3.0 document from a long-form tibble.
 .build_eaf_doc <- function(seg, levels, media_url, author, parents = NULL) {
-  df <- tibble::as_tibble(seg)
+  df <- .eaf_dedupe(tibble::as_tibble(seg))
   if (is.null(levels)) levels <- unique(df$level)
   df <- df[df$level %in% levels, , drop = FALSE]
   levels <- .eaf_order_levels(levels, parents)
+  df <- df[order(match(df$level, levels)), , drop = FALSE]
 
   # Times in EAF are integer milliseconds. segment_list start/end are
   # already ms by convention; cast and round defensively.
@@ -160,34 +170,38 @@ read_eaf <- function(path) {
   df$.end_ms   <- as.integer(round(df$end))
   err <- c(abs(df$start - df$.start_ms), abs(df$end - df$.end_ms))
   n_collapsed <- sum(df$end > df$start & df$.end_ms <= df$.start_ms)
-  if (any(err > 1e-6, na.rm = TRUE)) {
+  if (n_collapsed > 0L) {
     .eaf_warn(c(
-      "EAF stores integer milliseconds; {sum(err > 1e-6, na.rm = TRUE)} boundar{?y/ies} rounded (max error {signif(max(err, na.rm = TRUE), 3)} ms).",
-      "i" = if (n_collapsed > 0L) "{n_collapsed} annotation{?s} shorter than 1 ms collapsed to zero length.",
+      "{n_collapsed} annotation{?s} shorter than 1 ms collapsed to zero length (EAF stores integer milliseconds).",
       "i" = "Use {.val .TextGrid} to keep sub-millisecond precision."))
+  } else if (any(err > 1e-6, na.rm = TRUE)) {
+    cli::cli_inform(c(
+      "EAF stores integer milliseconds; boundaries rounded (max error {signif(max(err, na.rm = TRUE), 3)} ms)."),
+      .frequency = "once", .frequency_id = "reindeer_eaf_rounding")
   }
 
   .eaf_check_tiers(df, parents)
 
-  # Build deterministic TIME_SLOT IDs ts1..tsN over the sorted unique time
-  # points so each slot maps to exactly one (ms) value.
-  all_times <- sort(unique(c(df$.start_ms, df$.end_ms)))
-  slot_ids <- paste0("ts", seq_along(all_times))
-  time_index <- stats::setNames(slot_ids, as.character(all_times))
+  # One pair of TIME_SLOTs per annotation: EAF forbids sharing a slot between
+  # annotations that don't depend on each other. Slots are listed in time
+  # order (ties keep document order); equal TIME_VALUEs are legal.
+  n <- nrow(df)
+  vals <- c(rbind(df$.start_ms, df$.end_ms))
+  ord <- order(vals, seq_along(vals))
+  rank <- integer(length(vals))
+  rank[ord] <- seq_along(vals)
 
   doc <- xml2::xml_new_root(
     "ANNOTATION_DOCUMENT",
     AUTHOR = author,
     DATE = .eaf_now(),
-    FORMAT = "2.8",
-    VERSION = "2.8",
+    FORMAT = "3.0",
+    VERSION = "3.0",
     "xmlns:xsi" = "http://www.w3.org/2001/XMLSchema-instance",
-    "xsi:noNamespaceSchemaLocation" = "http://www.mpi.nl/tools/elan/EAFv2.8.xsd"
+    "xsi:noNamespaceSchemaLocation" = "http://www.mpi.nl/tools/elan/EAFv3.0.xsd"
   )
 
-  header <- xml2::xml_add_child(doc, "HEADER",
-                                  MEDIA_FILE = "",
-                                  TIME_UNITS = "milliseconds")
+  header <- xml2::xml_add_child(doc, "HEADER", TIME_UNITS = "milliseconds")
   if (!is.null(media_url) && nzchar(media_url)) {
     xml2::xml_add_child(header, "MEDIA_DESCRIPTOR",
                         MEDIA_URL = media_url,
@@ -195,13 +209,13 @@ read_eaf <- function(path) {
   }
 
   time_order <- xml2::xml_add_child(doc, "TIME_ORDER")
-  for (i in seq_along(all_times)) {
+  for (i in seq_along(ord)) {
     xml2::xml_add_child(time_order, "TIME_SLOT",
-                        TIME_SLOT_ID = slot_ids[i],
-                        TIME_VALUE = as.character(all_times[i]))
+                        TIME_SLOT_ID = paste0("ts", i),
+                        TIME_VALUE = as.character(vals[ord[i]]))
   }
 
-  ann_id <- 0L
+  k <- 0L
   for (lvl in levels) {
     rows <- df[df$level == lvl, , drop = FALSE]
     parent <- if (lvl %in% names(parents)) parents[[lvl]]
@@ -211,16 +225,16 @@ read_eaf <- function(path) {
       TIER_ID = lvl
     )
     if (!is.null(parent)) xml2::xml_set_attr(tier, "PARENT_REF", parent)
-    for (k in seq_len(nrow(rows))) {
-      ann_id <- ann_id + 1L
+    for (j in seq_len(nrow(rows))) {
+      k <- k + 1L
       ann <- xml2::xml_add_child(tier, "ANNOTATION")
       align <- xml2::xml_add_child(
         ann, "ALIGNABLE_ANNOTATION",
-        ANNOTATION_ID = paste0("a", ann_id),
-        TIME_SLOT_REF1 = time_index[[as.character(rows$.start_ms[k])]],
-        TIME_SLOT_REF2 = time_index[[as.character(rows$.end_ms[k])]]
+        ANNOTATION_ID = paste0("a", k),
+        TIME_SLOT_REF1 = paste0("ts", rank[2L * k - 1L]),
+        TIME_SLOT_REF2 = paste0("ts", rank[2L * k])
       )
-      xml2::xml_add_child(align, "ANNOTATION_VALUE", as.character(rows$labels[k]))
+      xml2::xml_add_child(align, "ANNOTATION_VALUE", as.character(rows$labels[j]))
     }
   }
 
@@ -240,12 +254,13 @@ read_eaf <- function(path) {
     )
   }
   xml2::xml_add_child(doc, "LOCALE", LANGUAGE_CODE = "und")
-  if (length(parents) > 0L) {
-    xml2::xml_add_child(
-      doc, "CONSTRAINT",
-      DESCRIPTION = "Time subdivision where time alignable annotations may have gaps",
-      STEREOTYPE = "Included_In"
-    )
+  # ELAN writes all four predefined constraints into every document.
+  for (cn in list(
+    c("Time_Subdivision", "Time subdivision of parent annotation's time interval, no time gaps allowed within this interval"),
+    c("Symbolic_Subdivision", "Symbolic subdivision of a parent annotation. Annotations refering to the same parent are ordered"),
+    c("Symbolic_Association", "1-1 association with a parent annotation"),
+    c("Included_In", "Time alignable annotations within the parent annotation's time interval, gaps are allowed"))) {
+    xml2::xml_add_child(doc, "CONSTRAINT", DESCRIPTION = cn[2], STEREOTYPE = cn[1])
   }
 
   doc
@@ -253,10 +268,11 @@ read_eaf <- function(path) {
 
 #' Write a segment_list as an ELAN .eaf file
 #'
-#' Writes a minimal but valid EAF 2.8 document derived from a
+#' Writes a minimal EAF 3.0 document derived from a
 #' `segment_list` (or compatible tibble). Each requested level becomes a
 #' `<TIER>`; all annotations are `ALIGNABLE_ANNOTATION` referring to
-#' deterministically allocated `<TIME_SLOT>` IDs.
+#' a pair of `<TIME_SLOT>`s of its own (EAF forbids sharing slots between
+#' independent annotations).
 #'
 #' An EAF file describes one recording: a `seg` spanning several bundles is
 #' an error, as is an overlap within a tier. Tiers are flat unless `parents`

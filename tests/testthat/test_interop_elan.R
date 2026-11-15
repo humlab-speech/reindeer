@@ -21,7 +21,7 @@ test_that("write_eaf produces a parseable XML document", {
   expect_true(file.exists(out))
   doc <- xml2::read_xml(out)
   expect_equal(xml2::xml_name(doc), "ANNOTATION_DOCUMENT")
-  expect_equal(xml2::xml_attr(doc, "FORMAT"), "2.8")
+  expect_equal(xml2::xml_attr(doc, "FORMAT"), "3.0")
 })
 
 test_that("write_eaf round-trips through read_eaf preserving start/end/label", {
