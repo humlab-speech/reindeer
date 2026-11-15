@@ -52,10 +52,13 @@ attribute tiers intact).
 ## Known limits
 
 - The segment_list writer (`write_eaf(segs, ...)`) still aborts on overlapping
-  tiers and on a level with several attributes; the corpus export handles both.
-- Writing a corpus is EAF only (TextGrid has no hierarchy).
-- ITEM items without any time-bearing descendant cannot be placed on a
-  timeline; the export aborts.
+  tiers and on a level with several attributes (the message points to the
+  corpus export, which handles both).
+- ITEM items without a time-bearing descendant are written with unaligned time
+  slots (EAF-valid); other EAF readers see no time for them, and reading the
+  file warns once.
+- Writing a corpus as TextGrid keeps SEGMENT and EVENT levels only (no hierarchy).
 - Not opened in ELAN itself (not installed); checked with the XSD and pympi-ling.
 - TextGrid import drops empty intervals: an empty-labelled segment in a corpus
-  does not survive a TextGrid round trip (it does survive EAF).
+  does not survive a TextGrid round trip (it does survive EAF). A TextGrid
+  cannot tell a gap from an empty segment.

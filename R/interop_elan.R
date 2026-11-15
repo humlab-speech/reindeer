@@ -219,7 +219,8 @@ read_eaf <- function(path) {
     if (n > 0L) {
       .eaf_abort(c(
         "Tier {.val {lvl}} has {n} overlapping annotation{?s}; EAF tiers cannot overlap.",
-        "i" = "A level with several attributes puts them on one tier; filter {.field attribute} first."))
+        "i" = "A level with several attributes puts them on one tier; filter {.field attribute} first.",
+        "i" = "{.code write_annotations(<corpus>, dir, format = \"eaf\")} handles overlapping ITEM levels and extra attributes."))
     }
   }
   for (child in names(parents)) {
@@ -441,7 +442,7 @@ write_eaf <- function(seg, path, levels = NULL,
   if (length(keys) > 0L && n_bundles > 1L) {
     .eaf_abort(c(
       "{.arg seg} spans {n_bundles} bundles; one EAF file holds one recording.",
-      "i" = "Write each bundle to its own file."))
+      "i" = "Write each bundle to its own file, or pass a directory to {.fn write_annotations}."))
   }
   derived <- is.null(parents) && S7::S7_inherits(seg, segment_list) &&
     length(seg@db_path) == 1L && dir.exists(seg@db_path)

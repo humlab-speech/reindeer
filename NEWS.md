@@ -5,6 +5,8 @@
   `import_media(annotations = )` restores them exactly (items, ids, links,
   label groups). Without `files`, the audio comes from the annotation file, or
   an existing bundle without levels is annotated in place.
+- New: `write_annotations(corpus, dir, format = "TextGrid")` writes the time levels of
+  each bundle. EAF archives keep items without a time (unaligned slots).
 - New: `import_media(annotations = )` also imports Praat TextGrids. TextGrids
   are now read through pladdrr (Suggests), replacing the built-in parser.
 - Fixed: `corp@config` always reflects `_DBconfig.json`; it used to be a
