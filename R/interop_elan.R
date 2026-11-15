@@ -18,7 +18,7 @@
 }
 
 # Internal: one tier's annotations as a tibble (vectorised over the nodeset).
-.eaf_tier_frame <- function(tier, ms_lookup) {
+.eaf_tier_frame <- function(tier, ms_lookup, interp_lookup) {
   tier_id <- xml2::xml_attr(tier, "TIER_ID")
   parent_ref <- xml2::xml_attr(tier, "PARENT_REF")
   ling_type <- xml2::xml_attr(tier, "LINGUISTIC_TYPE_REF")
@@ -33,10 +33,16 @@
       annotation_id = xml2::xml_attr(nodes, "ANNOTATION_ID"),
       parent_annotation = if (ref) xml2::xml_attr(nodes, "ANNOTATION_REF")
                           else rep(NA_character_, n),
+      previous_annotation = if (ref) xml2::xml_attr(nodes, "PREVIOUS_ANNOTATION")
+                            else rep(NA_character_, n),
       start = if (ref) rep(NA_real_, n)
               else unname(ms_lookup[xml2::xml_attr(nodes, "TIME_SLOT_REF1")]),
       end = if (ref) rep(NA_real_, n)
             else unname(ms_lookup[xml2::xml_attr(nodes, "TIME_SLOT_REF2")]),
+      time_source = if (ref) rep("parent", n) else
+        unname(ifelse(interp_lookup[xml2::xml_attr(nodes, "TIME_SLOT_REF1")] |
+                        interp_lookup[xml2::xml_attr(nodes, "TIME_SLOT_REF2")],
+                      "interpolated", "slot")),
       label = xml2::xml_text(xml2::xml_find_first(nodes, "ANNOTATION_VALUE"))
     )
   }
@@ -49,16 +55,25 @@
 # the interval of the annotation they reference, followed along ref chains.
 .parse_eaf_xml <- function(doc) {
   slots <- xml2::xml_find_all(doc, "//TIME_SLOT")
-  ms_lookup <- stats::setNames(
-    suppressWarnings(as.numeric(xml2::xml_attr(slots, "TIME_VALUE"))),
-    xml2::xml_attr(slots, "TIME_SLOT_ID"))
+  ms <- suppressWarnings(as.numeric(xml2::xml_attr(slots, "TIME_VALUE")))
+  slot_ids <- xml2::xml_attr(slots, "TIME_SLOT_ID")
+  # Slots without TIME_VALUE are unaligned; like ELAN, place them evenly
+  # between the neighbouring aligned slots in TIME_ORDER.
+  known <- !is.na(ms)
+  if (sum(known) >= 2L && !all(known)) {
+    ms <- stats::approx(which(known), ms[known], seq_along(ms), rule = 1)$y
+  }
+  ms_lookup <- stats::setNames(ms, slot_ids)
+  interp_lookup <- stats::setNames(!known & !is.na(ms), slot_ids)
 
   tiers <- xml2::xml_find_all(doc, "//TIER")
-  frames <- lapply(tiers, .eaf_tier_frame, ms_lookup = ms_lookup)
+  frames <- lapply(tiers, .eaf_tier_frame, ms_lookup = ms_lookup,
+                   interp_lookup = interp_lookup)
   empty <- tibble::tibble(
     tier = character(), parent = character(), linguistic_type = character(),
     type = character(), annotation_id = character(),
-    parent_annotation = character(), start = numeric(), end = numeric(),
+    parent_annotation = character(), previous_annotation = character(),
+    start = numeric(), end = numeric(), time_source = character(),
     label = character())
   out <- do.call(rbind, c(list(empty), frames))
 
@@ -68,6 +83,23 @@
     src <- match(out$parent_annotation[is_ref], out$annotation_id)
     out$start[is_ref] <- out$start[src]
     out$end[is_ref] <- out$end[src]
+    out$time_source[is_ref] <- unname(ifelse(out$time_source[src] == "interpolated",
+                                             "interpolated", "parent"))
+  }
+
+  # Position among siblings of a symbolic subdivision, from the
+  # PREVIOUS_ANNOTATION chain (document order is not guaranteed to follow it).
+  out$seq <- NA_integer_
+  out$seq[is_ref & is.na(out$previous_annotation)] <- 1L
+  for (i in seq_len(sum(is_ref))) {
+    todo <- is_ref & is.na(out$seq)
+    if (!any(todo)) break
+    out$seq[todo] <- out$seq[match(out$previous_annotation[todo],
+                                   out$annotation_id)] + 1L
+  }
+  n_interp <- sum(out$time_source == "interpolated")
+  if (n_interp > 0L) {
+    .eaf_warn("{n_interp} annotation{?s} on unaligned time slots; times interpolated (see {.field time_source}).")
   }
 
   n_na <- sum(is.na(out$start) | is.na(out$end))
@@ -88,7 +120,11 @@
 #'
 #' @param path Path to a `.eaf` file.
 #' @return A tibble with columns `tier`, `parent`, `linguistic_type`, `type`,
-#'   `annotation_id`, `parent_annotation`, `start`, `end`, `label`.
+#'   `annotation_id`, `parent_annotation`, `previous_annotation`, `start`,
+#'   `end`, `time_source` (`"slot"`, `"parent"` or `"interpolated"`), `label`
+#'   and `seq` (position among siblings of a symbolic tier, else `NA`).
+#'   Unaligned time slots are placed evenly between their aligned neighbours,
+#'   as ELAN does; such rows are flagged `"interpolated"` with a warning.
 #' @examplesIf interactive()
 #' eaf <- read_eaf("elan/example.eaf")
 #' @noRd

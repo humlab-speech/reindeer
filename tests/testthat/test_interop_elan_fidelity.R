@@ -29,6 +29,28 @@ test_that("read_eaf keeps REF_ANNOTATIONs with their parent's interval", {
   expect_equal(nrow(x), 3L)
 })
 
+test_that("read_eaf interpolates unaligned slots, flags them, and orders siblings", {
+  f <- tempfile(fileext = ".eaf"); on.exit(unlink(f))
+  writeLines(c(
+    '<ANNOTATION_DOCUMENT><HEADER/><TIME_ORDER>',
+    '<TIME_SLOT TIME_SLOT_ID="t1" TIME_VALUE="0"/><TIME_SLOT TIME_SLOT_ID="t2"/>',
+    '<TIME_SLOT TIME_SLOT_ID="t3" TIME_VALUE="100"/></TIME_ORDER>',
+    '<TIER TIER_ID="w" LINGUISTIC_TYPE_REF="l">',
+    '<ANNOTATION><ALIGNABLE_ANNOTATION ANNOTATION_ID="a1" TIME_SLOT_REF1="t1" TIME_SLOT_REF2="t2"><ANNOTATION_VALUE>x</ANNOTATION_VALUE></ALIGNABLE_ANNOTATION></ANNOTATION>',
+    '<ANNOTATION><ALIGNABLE_ANNOTATION ANNOTATION_ID="a2" TIME_SLOT_REF1="t2" TIME_SLOT_REF2="t3"><ANNOTATION_VALUE>y</ANNOTATION_VALUE></ALIGNABLE_ANNOTATION></ANNOTATION></TIER>',
+    '<TIER TIER_ID="s" PARENT_REF="w" LINGUISTIC_TYPE_REF="sym">',
+    '<ANNOTATION><REF_ANNOTATION ANNOTATION_ID="r2" ANNOTATION_REF="a1" PREVIOUS_ANNOTATION="r1"><ANNOTATION_VALUE>B</ANNOTATION_VALUE></REF_ANNOTATION></ANNOTATION>',
+    '<ANNOTATION><REF_ANNOTATION ANNOTATION_ID="r1" ANNOTATION_REF="a1"><ANNOTATION_VALUE>A</ANNOTATION_VALUE></REF_ANNOTATION></ANNOTATION></TIER>',
+    '</ANNOTATION_DOCUMENT>'), f)
+  expect_warning(x <- read_eaf(f), "interpolated", class = "reindeer_eaf_warning")
+  w <- x[x$tier == "w", ]
+  expect_equal(w$end[1], 50)
+  expect_equal(w$time_source, c("interpolated", "interpolated"))
+  s <- x[x$tier == "s", ]
+  expect_equal(s$seq[match(c("A", "B"), s$label)], 1:2)
+  expect_equal(s$time_source, c("interpolated", "interpolated"))
+})
+
 test_that("read_annotations returns symbolic tiers too", {
   f <- tempfile(fileext = ".eaf"); file.copy(eaf_fixture(), f); on.exit(unlink(f))
   x <- suppressWarnings(read_annotations(f), classes = "reindeer_eaf_warning")
