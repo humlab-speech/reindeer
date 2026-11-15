@@ -41,7 +41,9 @@ read_annotations <- function(path) {
 #' `session` / `bundle` given in `...`) is written to `path` as
 #' `<bundle>.eaf`, taken from the annotation files, with hierarchy, extra
 #' attributes and exact sample positions. The EAFs are standard EAF 3.0;
-#' `import_media(annotations = )` restores the bundles from them.
+#' `import_media(annotations = )` restores the bundles from them. With
+#' `format = "TextGrid"` only the SEGMENT and EVENT levels are written (a
+#' TextGrid has no hierarchy).
 #'
 #' @param segs A `segment_list`, data frame with `level`, `labels`, `start`,
 #'   `end`, or a [corpus()].

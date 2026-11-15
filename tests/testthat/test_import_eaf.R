@@ -269,3 +269,15 @@ test_that("an archive imports without spurious warnings", {
   corp <- new_corpus()
   expect_no_warning(import_media(corp, ae_wav(), session = "0000", annotations = f))
 })
+
+test_that("a corpus bundle can be written as a TextGrid (time levels only)", {
+  skip_if_no_emuR(); skip_if_not_installed("pladdrr")
+  d <- withr::local_tempdir()
+  expect_message(f <- write_annotations(demo_corpus(), d, format = "TextGrid", bundle = "msajc003"),
+                 "no hierarchy")
+  expect_equal(basename(f), "msajc003.TextGrid")
+  tg <- read_textgrid(f)
+  expect_setequal(unique(tg$tier), c("Phonetic", "Tone"))
+  ph <- collect(query(demo_corpus(), "Phonetic =~ .*")); ph <- ph[ph$bundle == "msajc003", ]
+  expect_equal(tg$label[tg$tier == "Phonetic" & nzchar(tg$label)], ph$labels)
+})

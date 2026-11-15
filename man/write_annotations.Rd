@@ -35,7 +35,9 @@ A file describes one recording. If \code{path} is an existing directory,
 \code{session} / \code{bundle} given in \code{...}) is written to \code{path} as
 \verb{<bundle>.eaf}, taken from the annotation files, with hierarchy, extra
 attributes and exact sample positions. The EAFs are standard EAF 3.0;
-\code{import_media(annotations = )} restores the bundles from them.
+\code{import_media(annotations = )} restores the bundles from them. With
+\code{format = "TextGrid"} only the SEGMENT and EVENT levels are written (a
+TextGrid has no hierarchy).
 }
 \examples{
 segs <- collect(query(demo_corpus(), "Phonetic == t"))

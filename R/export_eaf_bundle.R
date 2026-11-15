@@ -48,19 +48,29 @@
   list(start = start, end = end)
 }
 
-# Internal: write one bundle as EAF.
-write_eaf_bundle <- function(corpus, session, bundle, path, author = "reindeer") {
+# Internal: a bundle's items, labels and links with times in ms.
+.read_bundle_items <- function(corpus, session, bundle) {
   bdir <- file.path(corpus@basePath, paste0(session, "_ses"), paste0(bundle, "_bndl"))
   a <- parse_annot_json(.read_annot_text(file.path(bdir, paste0(bundle, "_annot.json"))),
                         corpus@.uuid, session, bundle)
-  sr <- a$sample_rate
   it <- as.data.frame(a$items)
-  lab <- as.data.frame(a$labels)
   lk <- as.data.frame(a$links)
   if (nrow(it) == 0L) .eaf_abort("Bundle {.val {session}/{bundle}} has no annotations.")
-  tm <- .item_times_ms(it, lk, sr)
+  tm <- .item_times_ms(it, lk, a$sample_rate)
   it$start <- tm$start
   it$end <- tm$end
+  list(it = it, lab = as.data.frame(a$labels), lk = lk, sr = a$sample_rate,
+       annotates = a$annotates)
+}
+
+# Internal: write one bundle as EAF.
+write_eaf_bundle <- function(corpus, session, bundle, path, author = "reindeer") {
+  b <- .read_bundle_items(corpus, session, bundle)
+  it <- b$it
+  lab <- b$lab
+  lk <- b$lk
+  sr <- b$sr
+  a <- list(annotates = b$annotates)
   # ITEMs without a time-bearing descendant get unaligned time slots.
   untimed <- unique(it$level[is.na(it$start)])
   if (length(untimed) > 0L) {
@@ -154,9 +164,9 @@ write_eaf_bundle <- function(corpus, session, bundle, path, author = "reindeer")
 # Internal: write_annotations(<corpus>, dir, format = "eaf"): one EAF per bundle.
 .write_corpus_annotations <- function(corpus, dir, format, session = NULL, bundle = NULL) {
   if (!dir.exists(dir)) cli::cli_abort("{.arg path} must be an existing directory.")
-  if (!identical(tolower(format %||% ""), "eaf")) {
-    cli::cli_abort(c("Writing a whole corpus needs {.code format = \"eaf\"}.",
-                     "i" = "Use a {.cls segment_list} to write TextGrids."))
+  format <- tolower(format %||% "")
+  if (!format %in% c("eaf", "textgrid")) {
+    cli::cli_abort("Writing a whole corpus needs {.code format = \"eaf\"} or {.code \"TextGrid\"}.")
   }
   bl <- list_bundles_from_cache(get_corpus_connection(corpus), corpus@.uuid)
   if (!is.null(session)) bl <- bl[bl$session %in% session, , drop = FALSE]
@@ -167,8 +177,36 @@ write_eaf_bundle <- function(corpus, session, bundle, path, author = "reindeer")
                      "i" = "Select one {.arg session} at a time."))
   }
   vapply(seq_len(nrow(bl)), function(i) {
-    f <- file.path(dir, paste0(bl$name[i], ".eaf"))
-    write_eaf_bundle(corpus, bl$session[i], bl$name[i], f)
+    if (format == "eaf") {
+      f <- file.path(dir, paste0(bl$name[i], ".eaf"))
+      write_eaf_bundle(corpus, bl$session[i], bl$name[i], f)
+    } else {
+      f <- file.path(dir, paste0(bl$name[i], ".TextGrid"))
+      write_textgrid_bundle(corpus, bl$session[i], bl$name[i], f)
+    }
     f
   }, character(1))
+}
+
+# Internal: write a bundle's SEGMENT and EVENT levels as a TextGrid. A
+# TextGrid has no hierarchy, so ITEM levels and extra attributes are left out
+# (the EAF archive keeps them).
+write_textgrid_bundle <- function(corpus, session, bundle, path) {
+  b <- .read_bundle_items(corpus, session, bundle)
+  it <- b$it[b$it$type %in% c("SEGMENT", "EVENT"), , drop = FALSE]
+  skipped <- setdiff(unique(b$it$level), it$level)
+  if (nrow(it) == 0L) .eaf_abort("Bundle {.val {session}/{bundle}} has no SEGMENT or EVENT level.")
+  if (length(skipped) > 0L) {
+    cli::cli_inform("TextGrid has no hierarchy: level{?s} {.val {skipped}} not written.")
+  }
+  value <- function(id, lv) {
+    v <- b$lab$label[b$lab$item_id == id & b$lab$name == lv]
+    if (length(v) == 0L) "" else v[[1L]]
+  }
+  it <- it[order(match(it$level, unique(it$level)), it$start, it$seq_idx), , drop = FALSE]
+  df <- tibble::tibble(
+    level = it$level, labels = mapply(value, it$item_id, it$level, USE.NAMES = FALSE),
+    start = it$start, end = it$end, type = it$type)
+  write_textgrid(df, path)
+  invisible(path)
 }
