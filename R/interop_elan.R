@@ -102,6 +102,9 @@
     .eaf_warn("{n_interp} annotation{?s} on unaligned time slots; times interpolated (see {.field time_source}).")
   }
 
+  props <- xml2::xml_find_all(doc, "//HEADER/PROPERTY")
+  attr(out, "properties") <- stats::setNames(
+    as.list(xml2::xml_text(props)), xml2::xml_attr(props, "NAME"))
   n_na <- sum(is.na(out$start) | is.na(out$end))
   if (n_na > 0L) {
     .eaf_warn(c(
@@ -237,6 +240,21 @@ read_eaf <- function(path) {
   df[!duplicated(df[, keys, drop = FALSE]), , drop = FALSE]
 }
 
+# Internal: header properties carrying sample positions. `reindeer:samples` is
+# a JSON object annotation_id -> [first sample, last sample] for SEGMENT rows;
+# ids are assigned in document order, as in .build_eaf_doc().
+.eaf_sample_props <- function(df) {
+  need <- c("sample_start", "sample_end", "sample_rate", "type")
+  if (!all(need %in% names(df)) || nrow(df) == 0L) return(list())
+  sr <- unique(df$sample_rate[!is.na(df$sample_rate)])
+  ok <- df$type == "SEGMENT" & !is.na(df$sample_start) & !is.na(df$sample_end)
+  if (length(sr) != 1L || !any(ok)) return(list())
+  m <- Map(c, df$sample_start[ok], df$sample_end[ok])
+  names(m) <- paste0("a", which(ok))
+  list("reindeer:sample_rate" = as.character(sr),
+       "reindeer:samples" = as.character(jsonlite::toJSON(m, auto_unbox = FALSE, digits = NA)))
+}
+
 # Internal: write a minimal EAF 3.0 document from a long-form tibble.
 .build_eaf_doc <- function(seg, levels, media_url, author, parents = NULL,
                            derived = FALSE) {
@@ -289,6 +307,13 @@ read_eaf <- function(path) {
     xml2::xml_add_child(header, "MEDIA_DESCRIPTOR",
                         MEDIA_URL = media_url,
                         MIME_TYPE = "audio/x-wav")
+  }
+  # EAF times are integer ms; keep exact sample positions of SEGMENT rows in
+  # header properties so an archive round trip loses nothing (see
+  # .eaf_sample_map()).
+  props <- .eaf_sample_props(df)
+  for (nm in names(props)) {
+    xml2::xml_add_child(header, "PROPERTY", props[[nm]], NAME = nm)
   }
 
   time_order <- xml2::xml_add_child(doc, "TIME_ORDER")

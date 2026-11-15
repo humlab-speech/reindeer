@@ -16,8 +16,19 @@
 # [round(t0 * sr), round(t1 * sr) - 1], so adjacent segments stay contiguous.
 .ms_to_samples <- function(ms, sample_rate) round(ms * sample_rate / 1000)
 
+# Internal: annotation_id -> c(first, last sample) from the header properties
+# written by write_eaf(); empty unless they were made at this sample rate.
+.eaf_exact_samples <- function(props, sample_rate) {
+  if (is.null(props[["reindeer:samples"]]) ||
+      !isTRUE(as.numeric(props[["reindeer:sample_rate"]]) == sample_rate)) {
+    return(list())
+  }
+  jsonlite::fromJSON(props[["reindeer:samples"]], simplifyVector = FALSE)
+}
+
 # Internal: tibble from read_eaf() -> list(levels, links, level_defs, link_defs)
 .emu_from_eaf <- function(x, sample_rate) {
+  exact <- .eaf_exact_samples(attr(x, "properties"), sample_rate)
   if (nrow(x) == 0L) .import_abort("The EAF file holds no annotations.")
   if (anyNA(x$start) || anyNA(x$end)) {
     .import_abort("{sum(is.na(x$start) | is.na(x$end))} annotation{?s} without a time; cannot import.")
@@ -79,11 +90,24 @@
     })
     s0 <- .ms_to_samples(r$start, sample_rate)
     s1 <- .ms_to_samples(r$end, sample_rate)
+    dur <- pmax(s1 - s0 - 1, 0)
+    if (ty == "SEGMENT") {
+      # exact sample positions from the header, where they agree with the ms
+      m <- exact[r$annotation_id]
+      ok <- !vapply(m, is.null, logical(1))
+      ss <- vapply(m[ok], `[[`, 0, 1L)
+      es <- vapply(m[ok], `[[`, 0, 2L)
+      agree <- abs((ss - 0.5) * 1000 / sample_rate - r$start[ok]) <= 0.5 &
+        abs((es + 0.5) * 1000 / sample_rate - r$end[ok]) <= 0.5
+      use <- which(ok)[agree]
+      s0[use] <- ss[agree]
+      dur[use] <- es[agree] - ss[agree]
+    }
     items <- lapply(seq_len(nrow(r)), function(k) {
       it <- list(id = r$item_id[k])
       if (ty == "SEGMENT") {
         it$sampleStart <- s0[k]
-        it$sampleDur <- max(s1[k] - s0[k] - 1, 0)
+        it$sampleDur <- dur[k]
       } else if (ty == "EVENT") {
         it$samplePoint <- s0[k]
       }

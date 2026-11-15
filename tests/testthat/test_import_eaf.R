@@ -25,6 +25,32 @@ test_that("an EAF written from a corpus imports back with the same labels and ti
   expect_true("Phonetic" %in% vapply(load_DBconfig(corp)$levelDefinitions, `[[`, "", "name"))
 })
 
+test_that("sample positions survive an EAF round trip exactly", {
+  skip_if_no_emuR()
+  src <- collect(query(demo_corpus(), "Phonetic =~ .*"))
+  src <- src[src$bundle == "msajc003", ]
+  eaf <- withr::local_tempfile(fileext = ".eaf")
+  suppressMessages(write_eaf(src, eaf))
+  corp <- new_corpus()
+  import_media(corp, ae_wav(), session = "S1", annotations = eaf)
+  back <- collect(query(corp, "Phonetic =~ .*"))
+  expect_equal(back$sample_start, src$sample_start)
+  expect_equal(back$sample_end, src$sample_end)
+  expect_equal(back$start, src$start)
+})
+
+test_that("header samples that disagree with the ms times are ignored", {
+  skip_if_no_emuR()
+  src <- collect(query(demo_corpus(), "Phonetic =~ .*"))
+  src <- src[src$bundle == "msajc003", ]
+  eaf <- withr::local_tempfile(fileext = ".eaf")
+  suppressMessages(write_eaf(src, eaf))
+  x <- read_eaf(eaf)
+  attr(x, "properties")[["reindeer:samples"]] <- "{\"a1\":[5,9]}"
+  it <- .emu_from_eaf(x, 20000)$levels[[1]]$items[[1]]
+  expect_false(identical(it$sampleStart, 5))
+})
+
 hand_eaf <- function() {
   f <- withr::local_tempfile(fileext = ".eaf", .local_envir = parent.frame())
   writeLines(c(

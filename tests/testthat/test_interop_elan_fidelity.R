@@ -205,3 +205,20 @@ test_that("write_annotations splits a multi-bundle list into one file per bundle
   segs$session[2] <- "0001"; segs$bundle[2] <- "b1"
   expect_error(write_annotations(segs, d, format = "eaf"), "repeat")
 })
+
+test_that("an EAF carrying sample properties validates against the schema", {
+  skip_on_cran(); skip_if_no_emuR()
+  xsd <- tempfile(fileext = ".xsd"); on.exit(unlink(xsd), add = TRUE)
+  ok <- tryCatch({
+    suppressWarnings(utils::download.file(
+      "https://www.mpi.nl/tools/elan/EAFv3.0.xsd", xsd, quiet = TRUE)); TRUE
+  }, error = function(e) FALSE)
+  skip_if_not(ok, "EAF XSD not reachable")
+  src <- collect(query(demo_corpus(), "Phonetic =~ .*"))
+  src <- src[src$bundle == src$bundle[1], ]
+  out <- tempfile(fileext = ".eaf"); on.exit(unlink(out), add = TRUE)
+  suppressMessages(write_eaf(src, out, media_url = "a.wav"))
+  expect_true(any(grepl("reindeer:samples", readLines(out), fixed = TRUE)))
+  res <- xml2::xml_validate(xml2::read_xml(out), xml2::read_xml(xsd))
+  expect_true(res, info = paste(attr(res, "errors"), collapse = "; "))
+})
