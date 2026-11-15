@@ -150,6 +150,51 @@ read_eaf <- function(path) {
   levels[order(depth)]
 }
 
+# Internal: child -> nearest ancestor level that is itself being written,
+# from the DBconfig links. A level with several parents takes the first in
+# config order. Returns a named character vector (possibly empty).
+.eaf_derive_parents <- function(db_path, levels) {
+  links <- load_DBconfig(db_path)$linkDefinitions
+  if (length(links) == 0L) return(character())
+  sup <- vapply(links, `[[`, character(1), "superlevelName")
+  sub <- vapply(links, `[[`, character(1), "sublevelName")
+  out <- character()
+  for (lvl in levels) {
+    frontier <- sup[sub == lvl]
+    seen <- character()
+    while (length(frontier) > 0L) {
+      hit <- intersect(frontier, setdiff(levels, lvl))
+      if (length(hit) > 0L) {
+        out[[lvl]] <- hit[[1L]]
+        break
+      }
+      seen <- c(seen, frontier)
+      frontier <- setdiff(unique(unlist(lapply(frontier, function(f) sup[sub == f]))), seen)
+    }
+  }
+  out
+}
+
+# Internal: drop derived parents whose children are not contained in them
+# (many-to-many links); those tiers are written flat, with a warning.
+.eaf_prune_parents <- function(df, parents) {
+  bad <- character()
+  for (child in names(parents)) {
+    p <- df[df$level == parents[[child]], , drop = FALSE]
+    r <- df[df$level == child, , drop = FALSE]
+    inside <- vapply(seq_len(nrow(r)), function(i) {
+      any(p$.start_ms <= r$.start_ms[i] & p$.end_ms >= r$.end_ms[i])
+    }, logical(1))
+    if (!all(inside)) bad <- c(bad, child)
+  }
+  if (length(bad) > 0L) {
+    .eaf_warn(c(
+      "Tier{?s} {.val {bad}} not nested in {?its/their} parent; written without {.field PARENT_REF}.",
+      "i" = "Pass {.arg parents} to choose the hierarchy explicitly."))
+  }
+  parents[setdiff(names(parents), bad)]
+}
+
 # Internal: refuse to write an EAF that ELAN would reject or misread.
 .eaf_check_tiers <- function(df, parents) {
   levels <- unique(df$level)
@@ -193,7 +238,8 @@ read_eaf <- function(path) {
 }
 
 # Internal: write a minimal EAF 3.0 document from a long-form tibble.
-.build_eaf_doc <- function(seg, levels, media_url, author, parents = NULL) {
+.build_eaf_doc <- function(seg, levels, media_url, author, parents = NULL,
+                           derived = FALSE) {
   df <- .eaf_dedupe(tibble::as_tibble(seg))
   if (is.null(levels)) levels <- unique(df$level)
   df <- df[df$level %in% levels, , drop = FALSE]
@@ -216,6 +262,7 @@ read_eaf <- function(path) {
       .frequency = "once", .frequency_id = "reindeer_eaf_rounding")
   }
 
+  if (derived) parents <- .eaf_prune_parents(df, parents)
   .eaf_check_tiers(df, parents)
 
   # One pair of TIME_SLOTs per annotation: EAF forbids sharing a slot between
@@ -318,9 +365,13 @@ read_eaf <- function(path) {
 #' @param path Output file path.
 #' @param levels Optional character vector of levels to include. Default:
 #'   all levels present in `seg`.
-#' @param parents Optional named character vector mapping a child level to its
-#'   parent level, e.g. `c(Phonetic = "Word")`. Written as `PARENT_REF` with
-#'   the ELAN `Included_In` constraint; each child must lie inside a parent.
+#' @param parents Named character vector mapping a child level to its parent
+#'   level, e.g. `c(Phonetic = "Word")`. Written as `PARENT_REF` with the
+#'   `Included_In` constraint; each child must lie inside a parent.
+#'   Default `NULL`: for a `segment_list`, take the hierarchy from the
+#'   corpus' `_DBconfig.json` links (nearest written ancestor; children not
+#'   nested in it are written flat, with a warning). `character()` forces
+#'   flat tiers.
 #' @param media_url Optional URL or relative path written into the EAF
 #'   media descriptor.
 #' @param author Author string written into the EAF root element.
@@ -346,8 +397,14 @@ write_eaf <- function(seg, path, levels = NULL,
       "{.arg seg} spans {n_bundles} bundles; one EAF file holds one recording.",
       "i" = "Write each bundle to its own file."))
   }
+  derived <- is.null(parents) && S7::S7_inherits(seg, segment_list) &&
+    length(seg@db_path) == 1L && dir.exists(seg@db_path)
+  if (derived) {
+    lv <- unique(seg$level)
+    parents <- .eaf_derive_parents(seg@db_path, if (is.null(levels)) lv else intersect(levels, lv))
+  }
   doc <- .build_eaf_doc(seg, levels = levels, media_url = media_url,
-                        author = author, parents = parents)
+                        author = author, parents = parents, derived = derived)
   xml2::write_xml(doc, path, options = c("format", "as_xml"))
   invisible(path)
 }

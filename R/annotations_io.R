@@ -33,22 +33,53 @@ read_annotations <- function(path) {
 #' `segs` needs `level`, `labels`, `start` and `end` (ms), as in the output of
 #' [read_annotations()] and every [segment_list].
 #'
+#' A file describes one recording. If `path` is an existing directory,
+#' `segs` may span several bundles: one file per bundle is written as
+#' `<bundle>.<format>`, and `format` must be given.
+#'
 #' @param segs A `segment_list` or data frame with `level`, `labels`, `start`,
 #'   `end`.
-#' @param path Output path ending in `.eaf` or `.TextGrid`.
-#' @param ... Passed to the format writer. For ELAN: `parents` (named vector, child
-#'   level -> parent level) writes tier hierarchy; one file holds one bundle.
-#' @return `path`, invisibly.
+#' @param path Output path ending in `.eaf` or `.TextGrid`, or a directory.
+#' @param ... Passed to the format writer. For ELAN, `parents` (named vector,
+#'   child level -> parent level) sets the tier hierarchy; by default it is
+#'   taken from the corpus configuration.
+#' @param format `"eaf"` or `"TextGrid"`; only used when `path` is a directory.
+#' @return The path(s) written, invisibly.
 #' @seealso [read_annotations()]
 #' @examples
 #' segs <- collect(query(demo_corpus(), "Phonetic == t"))
 #' write_annotations(segs, tempfile(fileext = ".TextGrid"))
 #' @export
-write_annotations <- function(segs, path, ...) {
+write_annotations <- function(segs, path, ..., format = NULL) {
   if (S7::S7_inherits(segs, lazy_segment_list)) segs <- dplyr::collect(segs)
+  if (dir.exists(path)) return(invisible(.write_annotations_split(segs, path, format, ...)))
   switch(tolower(tools::file_ext(path)),
     eaf = write_eaf(segs, path, ...),
     textgrid = write_textgrid(segs, path, ...),
     cli::cli_abort(c("Unsupported annotation format {.val .{tools::file_ext(path)}}.",
                      "i" = "Use a {.val .eaf} or {.val .TextGrid} path.")))
+}
+
+# Internal: one file per bundle into directory `dir`.
+.write_annotations_split <- function(segs, dir, format, ...) {
+  format <- tolower(format %||% "")
+  if (!format %in% c("eaf", "textgrid")) {
+    cli::cli_abort(c("{.arg path} is a directory: say which {.arg format} to write.",
+                     "i" = "Use {.val eaf} or {.val TextGrid}."))
+  }
+  if (!all(c("session", "bundle") %in% names(segs))) {
+    cli::cli_abort("{.arg segs} needs {.field session} and {.field bundle} columns to split by bundle.")
+  }
+  key <- paste(segs$session, segs$bundle, sep = "/")
+  bundles <- unique(segs[, c("session", "bundle")])
+  if (anyDuplicated(bundles$bundle)) {
+    cli::cli_abort(c("Bundle names repeat across sessions: {.val {unique(bundles$bundle[duplicated(bundles$bundle)])}}.",
+                     "i" = "Write each session to its own directory."))
+  }
+  ext <- if (format == "eaf") "eaf" else "TextGrid"
+  vapply(unique(key), function(k) {
+    f <- file.path(dir, paste0(sub("^[^/]*/", "", k), ".", ext))
+    write_annotations(segs[key == k, ], f, ...)
+    f
+  }, character(1), USE.NAMES = FALSE)
 }

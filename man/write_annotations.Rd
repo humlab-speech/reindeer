@@ -4,24 +4,32 @@
 \alias{write_annotations}
 \title{Write a segment list as an ELAN or Praat TextGrid file}
 \usage{
-write_annotations(segs, path, ...)
+write_annotations(segs, path, ..., format = NULL)
 }
 \arguments{
 \item{segs}{A \code{segment_list} or data frame with \code{level}, \code{labels}, \code{start},
 \code{end}.}
 
-\item{path}{Output path ending in \code{.eaf} or \code{.TextGrid}.}
+\item{path}{Output path ending in \code{.eaf} or \code{.TextGrid}, or a directory.}
 
-\item{...}{Passed to the format writer. For ELAN: \code{parents} (named vector, child
-level -> parent level) writes tier hierarchy; one file holds one bundle.}
+\item{...}{Passed to the format writer. For ELAN, \code{parents} (named vector,
+child level -> parent level) sets the tier hierarchy; by default it is
+taken from the corpus configuration.}
+
+\item{format}{\code{"eaf"} or \code{"TextGrid"}; only used when \code{path} is a directory.}
 }
 \value{
-\code{path}, invisibly.
+The path(s) written, invisibly.
 }
 \description{
 The format is taken from the file extension (\code{.eaf}, \code{.TextGrid}).
 \code{segs} needs \code{level}, \code{labels}, \code{start} and \code{end} (ms), as in the output of
 \code{\link[=read_annotations]{read_annotations()}} and every \link{segment_list}.
+}
+\details{
+A file describes one recording. If \code{path} is an existing directory,
+\code{segs} may span several bundles: one file per bundle is written as
+\verb{<bundle>.<format>}, and \code{format} must be given.
 }
 \examples{
 segs <- collect(query(demo_corpus(), "Phonetic == t"))

@@ -165,3 +165,43 @@ test_that("write_eaf rejects children outside their parent", {
   expect_error(write_eaf(segs, tempfile(), parents = c(Phonetic = "Nope")),
                class = "reindeer_eaf_error")
 })
+
+test_that(".eaf_derive_parents follows DBconfig links to the nearest written level", {
+  skip_if_no_emuR()
+  db <- demo_corpus()@basePath
+  p <- .eaf_derive_parents(db, c("Word", "Syllable", "Phonetic", "Foot"))
+  expect_equal(p, c(Syllable = "Word", Phonetic = "Syllable"))
+  expect_equal(.eaf_derive_parents(db, "Phonetic"), character())
+})
+
+test_that("write_eaf takes the hierarchy from a segment_list's corpus", {
+  skip_if_no_emuR()
+  p <- collect(query(demo_corpus(), "Phonetic =~ .*"))
+  p <- p[p$bundle == p$bundle[1], ]
+  par <- p[1, ]
+  par$level <- "Syllable"; par$labels <- "S"
+  par$start <- min(p$start) - 1; par$end <- max(p$end) + 1
+  both <- rbind(par, p)
+  expect_true(S7::S7_inherits(both, segment_list))
+  out <- tempfile(fileext = ".eaf"); on.exit(unlink(out))
+  suppressMessages(write_eaf(both, out))
+  back <- read_eaf(out)
+  expect_equal(unique(back$parent[back$tier == "Phonetic"]), "Syllable")
+  # an explicit empty `parents` forces flat tiers
+  suppressMessages(write_eaf(both, out, parents = character()))
+  expect_true(all(is.na(read_eaf(out)$parent)))
+})
+
+test_that("write_annotations splits a multi-bundle list into one file per bundle", {
+  segs <- tibble::tibble(level = "P", labels = c("a", "b"), start = c(0, 0),
+                         end = c(10, 10), session = "0000", bundle = c("b1", "b2"))
+  d <- tempfile(); dir.create(d); on.exit(unlink(d, recursive = TRUE))
+  expect_error(write_annotations(segs, d), "format")
+  f <- write_annotations(segs, d, format = "eaf")
+  expect_equal(basename(f), c("b1.eaf", "b2.eaf"))
+  expect_equal(read_eaf(f[2])$label, "b")
+  g <- write_annotations(segs, d, format = "TextGrid")
+  expect_equal(basename(g), c("b1.TextGrid", "b2.TextGrid"))
+  segs$session[2] <- "0001"; segs$bundle[2] <- "b1"
+  expect_error(write_annotations(segs, d, format = "eaf"), "repeat")
+})
