@@ -29,7 +29,12 @@ ann
 
 An ELAN file describes one recording, so give `write_annotations()` a
 directory to write one file per bundle. `import_media(annotations = )` reads
-such files back as bundle annotations.
+such files back as bundle annotations. Praat TextGrids import the same way.
+
+For an archive copy of whole bundles, give `write_annotations()` the corpus:
+it writes every level, extra attribute and exact sample position, and
+`import_media(corp, session = , annotations = )` restores the bundles from the
+EAF files and the audio beside them.
 
 ```{r eaf}
 eaf_dir <- tempfile()

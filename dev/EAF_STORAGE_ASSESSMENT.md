@@ -35,16 +35,27 @@ segment `[s0, s1 - 1]`; with the `reindeer:samples` header map (JSON, annotation
 id -> first/last sample) positions are restored exactly, only where they agree
 with the ms times (+-0.5 ms) and the sample rate matches.
 
+## Archive round trip (E6-E10)
+
+| WP | Result |
+|---|---|
+| E6 | TextGrids are read by pladdrr (Praat's reader: long/short, UTF-8/16, binary); the native parser is gone. The native writer's output reads back through Praat's parser unchanged. |
+| E7 | TextGrid import (interval tier -> SEGMENT, point tier -> EVENT, empty intervals dropped). ms -> sample conversion now inverts the emuDB convention `(first - 0.5)/sr`; emuDB -> TextGrid -> emuDB is sample-exact. |
+| E8 | `corpus@config` is computed from `_DBconfig.json` (mtime-cached), no longer a stale snapshot. |
+| E9 | `write_annotations(<corpus>, dir, format = "eaf")` writes every level of a bundle from `_annot.json`: ITEM levels as alignable tiers spanning their descendants (overlaps go to `Level.2`, ...), extra attributes as `Symbolic_Association` tiers. Header properties `reindeer:levels/links/samples/sample_rate/dbconfig` and ids `a<item id>` let `import_media(annotations = )` restore items, ids, labels, links, samples and label groups exactly; they are checked against the visible tiers and ignored with a warning if they disagree. |
+| E10 | `import_media(corp, session, annotations = <files>)`: audio from the EAF media descriptor (relative to the EAF) or `<name>.wav` beside a TextGrid; a bundle that exists without levels is annotated in place. |
+
+Checked: the archive EAF validates against the EAF 3.0 XSD and reads in
+pympi-ling 1.71 (17 tiers, 116 annotations on `ae/msajc003`, overflow and
+attribute tiers intact).
+
 ## Known limits
 
-- ITEM levels in a `segment_list` carry times deduced from descendants and can
-  overlap (ae `Word`, many-to-many `Phoneme`-`Phonetic`). `write_eaf` aborts on
-  an overlapping tier. Writing ITEM levels as symbolic tiers needs item links
-  from `_annot.json` and is not done.
-- A level with several attributes in one `segment_list` puts them on one tier
-  (abort). Writing extra attributes as `Symbolic_Association` tiers is not done.
-- Import: `.eaf` only (TextGrid import is not done); the bundle must be new;
-  EVENT and ITEM times do not use the sample map; a corpus object's cached
-  `@config` is stale until it is reopened.
-- Unverified in ELAN itself: output checked against the 3.0 XSD and the
-  spec's rules, not opened in ELAN.
+- The segment_list writer (`write_eaf(segs, ...)`) still aborts on overlapping
+  tiers and on a level with several attributes; the corpus export handles both.
+- Writing a corpus is EAF only (TextGrid has no hierarchy).
+- ITEM items without any time-bearing descendant cannot be placed on a
+  timeline; the export aborts.
+- Not opened in ELAN itself (not installed); checked with the XSD and pympi-ling.
+- TextGrid import drops empty intervals: an empty-labelled segment in a corpus
+  does not survive a TextGrid round trip (it does survive EAF).

@@ -327,6 +327,12 @@ test passes on superassp HEAD. **Release 3.1.1.**
 | E4 | done `2a37cff`: `import_media(annotations = .eaf)` |
 | E5 | done `a51562c`: exact sample map in the EAF header |
 
+| E6 | done `360739f`: TextGrids read through pladdrr |
+| E7 | done `32bf5d4`: TextGrid import, emuDB sample convention |
+| E8 | done `5b03cf2`: `corpus@config` always current |
+| E9 | done `19e391c`: lossless whole-bundle EAF export/import |
+| E10 | done `385c674`: import without `files` |
+
 E-series detail: `dev/EAF_STORAGE_ASSESSMENT.md`.
 
 G0 gate met locally (parity 0 skips, R4/R5 repros, contract on 3.2.3, check 0/0/0, lint clean). Released 3.1.1.

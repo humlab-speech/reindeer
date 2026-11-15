@@ -1,5 +1,15 @@
 # reindeer (development version)
 
+- New: `write_annotations(corpus, dir, format = "eaf")` archives bundles as EAF
+  3.0 with every level, extra attributes and exact sample positions;
+  `import_media(annotations = )` restores them exactly (items, ids, links,
+  label groups). Without `files`, the audio comes from the annotation file, or
+  an existing bundle without levels is annotated in place.
+- New: `import_media(annotations = )` also imports Praat TextGrids. TextGrids
+  are now read through pladdrr (Suggests), replacing the built-in parser.
+- Fixed: `corp@config` always reflects `_DBconfig.json`; it used to be a
+  snapshot from when the corpus was opened.
+
 - New: `import_media(annotations = )` imports `.eaf` files as bundle annotations
   (alignable tiers become SEGMENT levels, reference tiers attributes or ITEM
   levels). Sample positions written by `write_annotations()` are restored
