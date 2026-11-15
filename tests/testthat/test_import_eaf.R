@@ -123,3 +123,11 @@ test_that("a TextGrid imports sample-exactly, with events and without gap interv
   defs <- load_DBconfig(corp)$levelDefinitions
   expect_equal(vapply(defs, `[[`, "", "type")[vapply(defs, `[[`, "", "name") == "Tone"], "EVENT")
 })
+
+test_that("corp@config sees levels added by an import", {
+  skip_if_no_emuR()
+  corp <- new_corpus()
+  expect_length(corp@config$levelDefinitions, 0L)
+  import_media(corp, ae_wav(), session = "S1", annotations = hand_eaf())
+  expect_true("word" %in% vapply(corp@config$levelDefinitions, `[[`, "", "name"))
+})

@@ -48,7 +48,11 @@ corpus <- S7::new_class(
   properties = list(
     dbName = S7::class_character,
     basePath = S7::class_character,
-    config = S7::class_any,
+    # Always the current `_DBconfig.json` (load_DBconfig() is mtime-cached), so
+    # levels or tracks added after the corpus was opened are visible.
+    config = S7::new_property(
+      S7::class_any,
+      getter = function(self) load_DBconfig(self@basePath)),
     .uuid = S7::class_character,
     .connection = S7::class_any,
     .cache_dir = S7::class_character
@@ -151,7 +155,6 @@ corpus <- S7::new_class(
       S7::S7_object(),
       dbName = dbName,
       basePath = basePath,
-      config = config,
       .uuid = config$UUID,
       .connection = new.env(parent = emptyenv()),
       .cache_dir = resolved_cache_dir
