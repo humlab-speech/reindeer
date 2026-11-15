@@ -152,7 +152,11 @@ import_session <- function(corpus_obj, session, bundles,
 #' not already be bundles of the session.
 #'
 #' @param corpus A [corpus()].
-#' @param files Character vector of audio file paths.
+#' @param files Character vector of audio file paths. `NULL` with
+#'   `annotations`: the audio is taken from each annotation file (the EAF's
+#'   media descriptor, resolved relative to the EAF; or `<name>.wav` beside a
+#'   TextGrid), and a bundle that already exists without annotation levels is
+#'   annotated in place.
 #' @param session Session name.
 #' @param metadata `NULL`; a named list applied to every bundle; or a data
 #'   frame with a `bundle` column (one row per file) of per-bundle metadata.
@@ -176,35 +180,54 @@ import_session <- function(corpus_obj, session, bundles,
 #'                    recursive = TRUE, full.names = TRUE)[1:2]
 #' import_media(corp, wavs, session = "S1", metadata = list(Gender = "Female"))
 #' @export
-import_media <- function(corpus, files, session, metadata = NULL,
+import_media <- function(corpus, files = NULL, session, metadata = NULL,
                          annotations = NULL, tracks = TRUE, verbose = FALSE) {
   if (!S7::S7_inherits(corpus, reindeer::corpus)) {
     cli::cli_abort("{.arg corpus} must be a corpus")
   }
-  files <- as.character(files)
   fail <- function(msg) cli::cli_abort(msg, class = c("reindeer_import_error", "reindeer_error"),
                                       .envir = parent.frame())
-  if (length(files) == 0L) fail("No files to import.")
-  missing <- files[!file.exists(files)]
-  if (length(missing) > 0L) fail(c("Files not found:", stats::setNames(missing, rep("x", length(missing)))))
-  bundles <- tools::file_path_sans_ext(basename(files))
-  if (anyDuplicated(bundles)) fail("Two files would become the same bundle name.")
-  if (!all(vapply(c(session, bundles), .safe_part, logical(1)))) {
-    fail("Session and file names must not contain path separators or '..'.")
-  }
+  if (is.null(files) && is.null(annotations)) fail("No files to import.")
   if (!is.null(annotations)) {
     annotations <- as.character(annotations)
-    if (length(annotations) != length(files)) {
-      fail("{.arg annotations} needs one path per file ({length(files)}), got {length(annotations)}.")
-    }
     bad_ext <- annotations[!tolower(tools::file_ext(annotations)) %in% c("eaf", "textgrid")]
     if (length(bad_ext) > 0L) fail(c("Only {.val .eaf} and {.val .TextGrid} annotations can be imported:", stats::setNames(bad_ext, rep("x", length(bad_ext)))))
+    if (!is.null(files) && length(annotations) != length(files)) {
+      fail("{.arg annotations} needs one path per file ({length(files)}), got {length(annotations)}.")
+    }
     parsed <- lapply(annotations, .read_tiers)
     invisible(lapply(parsed, .emu_from_tiers, sample_rate = 1000))  # checks only
   }
   existing <- list_bundles_from_cache(get_corpus_connection(corpus), corpus@.uuid)
-  clash <- bundles[bundles %in% existing$name[existing$session == session]]
-  if (length(clash) > 0L) fail(c("Bundles already exist in this session:", stats::setNames(clash, rep("x", length(clash)))))
+  in_session <- existing$name[existing$session == session]
+
+  if (is.null(files)) {
+    # Media from each annotation file; a bundle that already exists (and has
+    # no levels yet) is annotated in place.
+    bundles <- tools::file_path_sans_ext(basename(annotations))
+    files <- ifelse(bundles %in% in_session, NA_character_,
+                    mapply(.annotation_media, annotations, parsed, USE.NAMES = FALSE))
+    lacking <- annotations[is.na(files) & !bundles %in% in_session]
+    if (length(lacking) > 0L) {
+      fail(c("No audio found for:", stats::setNames(lacking, rep("x", length(lacking))),
+             "i" = "Put the audio file named in the annotation next to it, or pass {.arg files}."))
+    }
+    filled <- bundles[bundles %in% in_session]
+    full <- filled[vapply(filled, function(b) .bundle_has_levels(corpus, session, b), logical(1))]
+    if (length(full) > 0L) fail(c("Bundles already have annotation levels:", stats::setNames(full, rep("x", length(full)))))
+  } else {
+    files <- as.character(files)
+    if (length(files) == 0L) fail("No files to import.")
+    missing <- files[!file.exists(files)]
+    if (length(missing) > 0L) fail(c("Files not found:", stats::setNames(missing, rep("x", length(missing)))))
+    bundles <- tools::file_path_sans_ext(basename(files))
+    clash <- bundles[bundles %in% in_session]
+    if (length(clash) > 0L) fail(c("Bundles already exist in this session:", stats::setNames(clash, rep("x", length(clash)))))
+  }
+  if (anyDuplicated(bundles)) fail("Two files would become the same bundle name.")
+  if (!all(vapply(c(session, bundles), .safe_part, logical(1)))) {
+    fail("Session and file names must not contain path separators or '..'.")
+  }
 
   per_bundle <- function(b) {
     if (is.null(metadata)) return(list())
@@ -216,9 +239,14 @@ import_media <- function(corpus, files, session, metadata = NULL,
     }
     as.list(metadata)
   }
-  for (i in seq_along(files)) {
-    import_bundle(corpus, session, bundles[i], media = files[i],
-                  metadata = per_bundle(bundles[i]), tracks = tracks, verbose = verbose)
+  for (i in seq_along(bundles)) {
+    if (is.na(files[i])) {
+      md <- per_bundle(bundles[i])
+      if (length(md) > 0L) corpus_assign_metadata(corpus, session, bundles[i], md)
+    } else {
+      import_bundle(corpus, session, bundles[i], media = files[i],
+                    metadata = per_bundle(bundles[i]), tracks = tracks, verbose = verbose)
+    }
     if (!is.null(annotations)) {
       sr <- .bundle_sample_rate(corpus, session, bundles[i])
       .import_eaf_into_bundle(corpus, session, bundles[i], .emu_from_tiers(parsed[[i]], sr))

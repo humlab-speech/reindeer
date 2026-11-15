@@ -6,7 +6,7 @@
 \usage{
 import_media(
   corpus,
-  files,
+  files = NULL,
   session,
   metadata = NULL,
   annotations = NULL,
@@ -17,7 +17,11 @@ import_media(
 \arguments{
 \item{corpus}{A \code{\link[=corpus]{corpus()}}.}
 
-\item{files}{Character vector of audio file paths.}
+\item{files}{Character vector of audio file paths. \code{NULL} with
+\code{annotations}: the audio is taken from each annotation file (the EAF's
+media descriptor, resolved relative to the EAF; or \verb{<name>.wav} beside a
+TextGrid), and a bundle that already exists without annotation levels is
+annotated in place.}
 
 \item{session}{Session name.}
 

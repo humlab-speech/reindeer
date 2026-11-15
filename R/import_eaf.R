@@ -302,3 +302,25 @@
                       dbc$linkDefinitions)
   list(levels = levels, links = lk, level_defs = level_defs, link_defs = link_defs)
 }
+
+# Internal: audio file an annotation file refers to (NA when not found).
+.annotation_media <- function(path, tiers) {
+  dir <- dirname(path)
+  m <- attr(tiers, "media")
+  cand <- if (identical(tolower(tools::file_ext(path)), "eaf")) {
+    c(m$relative, sub("^file://", "", m$url))
+  } else {
+    file.path(dir, paste0(tools::file_path_sans_ext(basename(path)), ".wav"))
+  }
+  cand <- cand[!is.na(cand) & nzchar(cand)]
+  cand <- ifelse(grepl("^/", cand), cand, file.path(dir, cand))
+  hit <- cand[file.exists(cand)]
+  if (length(hit) > 0L) hit[[1L]] else NA_character_
+}
+
+# Internal: does the bundle's _annot.json already hold levels?
+.bundle_has_levels <- function(corpus, session, bundle) {
+  f <- file.path(corpus@basePath, paste0(session, "_ses"), paste0(bundle, "_bndl"),
+                 paste0(bundle, "_annot.json"))
+  length(jsonlite::read_json(f)$levels) > 0L
+}

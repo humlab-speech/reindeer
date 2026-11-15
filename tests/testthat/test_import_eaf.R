@@ -187,3 +187,49 @@ test_that("tampered reindeer properties fall back to the visible tiers with a wa
   expect_warning(built <- .emu_from_tiers(x, 20000), "do not match", class = "reindeer_eaf_warning")
   expect_true(length(built$levels) > 0L)
 })
+
+# --- import without files (E10) ----------------------------------------------
+
+test_that("an archive directory (EAF + audio) imports with no files argument", {
+  skip_if_no_emuR()
+  d <- withr::local_tempdir()
+  f <- write_annotations(demo_corpus(), d, format = "eaf", bundle = "msajc003")
+  file.copy(ae_wav(), d)
+  corp <- new_corpus()
+  res <- import_media(corp, session = "S1", annotations = f)
+  expect_equal(res$bundle, "msajc003")
+  src <- collect(query(demo_corpus(), "Phonetic == V"))
+  expect_equal(nrow(collect(query(corp, "Phonetic == V"))), sum(src$bundle == "msajc003"))
+})
+
+test_that("a missing audio file is reported before anything is written", {
+  skip_if_no_emuR()
+  d <- withr::local_tempdir()
+  f <- write_annotations(demo_corpus(), d, format = "eaf", bundle = "msajc003")
+  corp <- new_corpus()
+  expect_error(import_media(corp, session = "S1", annotations = f), "No audio", class = "reindeer_import_error")
+  expect_equal(nrow(list_bundles_from_cache(get_corpus_connection(corp), corp@.uuid)), 0L)
+})
+
+test_that("annotations go into an existing bundle without levels, once", {
+  skip_if_no_emuR()
+  corp <- new_corpus()
+  import_media(corp, ae_wav(), session = "S1")
+  f <- hand_eaf()
+  g <- file.path(dirname(f), "msajc003.eaf"); file.copy(f, g)
+  res <- import_media(corp, session = "S1", annotations = g)
+  expect_true(is.na(res$file))
+  expect_equal(collect(query(corp, "gloss == planet"))$labels, "planet")
+  expect_error(import_media(corp, session = "S1", annotations = g), "already have", class = "reindeer_import_error")
+})
+
+test_that("a TextGrid takes its audio from <name>.wav beside it", {
+  skip_if_no_emuR(); skip_if_not_installed("pladdrr")
+  d <- withr::local_tempdir()
+  ph <- collect(query(demo_corpus(), "Phonetic =~ .*")); ph <- ph[ph$bundle == "msajc003", ]
+  write_textgrid(ph, file.path(d, "msajc003.TextGrid"))
+  file.copy(ae_wav(), d)
+  corp <- new_corpus()
+  import_media(corp, session = "S1", annotations = file.path(d, "msajc003.TextGrid"))
+  expect_equal(nrow(collect(query(corp, "Phonetic =~ .*"))), nrow(ph))
+})

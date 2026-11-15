@@ -105,6 +105,9 @@
   props <- xml2::xml_find_all(doc, "//HEADER/PROPERTY")
   attr(out, "properties") <- stats::setNames(
     as.list(xml2::xml_text(props)), xml2::xml_attr(props, "NAME"))
+  md <- xml2::xml_find_first(doc, "//HEADER/MEDIA_DESCRIPTOR")
+  attr(out, "media") <- list(relative = xml2::xml_attr(md, "RELATIVE_MEDIA_URL"),
+                             url = xml2::xml_attr(md, "MEDIA_URL"))
   n_na <- sum(is.na(out$start) | is.na(out$end))
   if (n_na > 0L) {
     .eaf_warn(c(
