@@ -47,7 +47,7 @@ test_that("header samples that disagree with the ms times are ignored", {
   suppressMessages(write_eaf(src, eaf))
   x <- read_eaf(eaf)
   attr(x, "properties")[["reindeer:samples"]] <- "{\"a1\":[5,9]}"
-  it <- .emu_from_eaf(x, 20000)$levels[[1]]$items[[1]]
+  it <- .emu_from_tiers(x, 20000)$levels[[1]]$items[[1]]
   expect_false(identical(it$sampleStart, 5))
 })
 
@@ -101,4 +101,25 @@ test_that("import_media checks annotations before writing anything", {
   expect_error(import_media(corp, ae_wav(), session = "S1", annotations = c("a.eaf", "b.eaf")),
                class = "reindeer_import_error")
   expect_equal(nrow(list_bundles_from_cache(get_corpus_connection(corp), corp@.uuid)), 0L)
+})
+
+test_that("a TextGrid imports sample-exactly, with events and without gap intervals", {
+  skip_if_no_emuR(); skip_if_not_installed("pladdrr")
+  ae <- demo_corpus()
+  ph <- collect(query(ae, "Phonetic =~ .*")); ph <- ph[ph$bundle == "msajc003", ]
+  tn <- collect(query(ae, "Tone =~ .*")); tn <- tn[tn$bundle == "msajc003", ]
+  expect_gt(nrow(tn), 0L)
+  tg <- withr::local_tempfile(fileext = ".TextGrid")
+  write_textgrid(rbind(ph, tn), tg)
+  corp <- new_corpus()
+  import_media(corp, ae_wav(), session = "S1", annotations = tg)
+  back <- collect(query(corp, "Phonetic =~ .*"))
+  expect_equal(back$labels, ph$labels)
+  expect_equal(back$sample_start, ph$sample_start)
+  expect_equal(back$sample_end, ph$sample_end)
+  t2 <- collect(query(corp, "Tone =~ .*"))
+  expect_equal(t2$labels, tn$labels)
+  expect_equal(t2$start, tn$start, tolerance = 1e-6)
+  defs <- load_DBconfig(corp)$levelDefinitions
+  expect_equal(vapply(defs, `[[`, "", "type")[vapply(defs, `[[`, "", "name") == "Tone"], "EVENT")
 })

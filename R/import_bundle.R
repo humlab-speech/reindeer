@@ -156,12 +156,15 @@ import_session <- function(corpus_obj, session, bundles,
 #' @param session Session name.
 #' @param metadata `NULL`; a named list applied to every bundle; or a data
 #'   frame with a `bundle` column (one row per file) of per-bundle metadata.
-#' @param annotations `NULL`, or one `.eaf` path per file (same order) to
-#'   annotate the new bundles with. Alignable tiers become SEGMENT levels
-#'   (EVENT if every annotation is a point); reference tiers become extra
-#'   attributes (one child per parent) or ITEM levels (several). Levels are
-#'   added to the corpus configuration; nothing is written if any file fails
-#'   the checks. EAF times are integer ms, so sample positions are rounded.
+#' @param annotations `NULL`, or one `.eaf` or `.TextGrid` path per file (same
+#'   order) to annotate the new bundles with. Interval tiers / alignable EAF
+#'   tiers become SEGMENT levels, point tiers EVENT levels; EAF reference
+#'   tiers become extra attributes (one child per parent) or ITEM levels
+#'   (several). Empty TextGrid intervals are gaps and are not imported.
+#'   Levels are added to the corpus configuration; nothing is written if any
+#'   file fails the checks. EAF times are integer ms, so sample positions are
+#'   rounded (unless the file came from [write_annotations()], which keeps
+#'   exact samples); TextGrid times are exact.
 #' @param tracks Generate the corpus' registered tracks for the new bundles
 #'   (default `TRUE`).
 #' @param verbose Print progress.
@@ -194,10 +197,10 @@ import_media <- function(corpus, files, session, metadata = NULL,
     if (length(annotations) != length(files)) {
       fail("{.arg annotations} needs one path per file ({length(files)}), got {length(annotations)}.")
     }
-    bad_ext <- annotations[tolower(tools::file_ext(annotations)) != "eaf"]
-    if (length(bad_ext) > 0L) fail(c("Only {.val .eaf} annotations can be imported:", stats::setNames(bad_ext, rep("x", length(bad_ext)))))
-    parsed <- lapply(annotations, read_eaf)
-    invisible(lapply(parsed, .emu_from_eaf, sample_rate = 1000))  # checks only
+    bad_ext <- annotations[!tolower(tools::file_ext(annotations)) %in% c("eaf", "textgrid")]
+    if (length(bad_ext) > 0L) fail(c("Only {.val .eaf} and {.val .TextGrid} annotations can be imported:", stats::setNames(bad_ext, rep("x", length(bad_ext)))))
+    parsed <- lapply(annotations, .read_tiers)
+    invisible(lapply(parsed, .emu_from_tiers, sample_rate = 1000))  # checks only
   }
   existing <- list_bundles_from_cache(get_corpus_connection(corpus), corpus@.uuid)
   clash <- bundles[bundles %in% existing$name[existing$session == session]]
@@ -218,7 +221,7 @@ import_media <- function(corpus, files, session, metadata = NULL,
                   metadata = per_bundle(bundles[i]), tracks = tracks, verbose = verbose)
     if (!is.null(annotations)) {
       sr <- .bundle_sample_rate(corpus, session, bundles[i])
-      .import_eaf_into_bundle(corpus, session, bundles[i], .emu_from_eaf(parsed[[i]], sr))
+      .import_eaf_into_bundle(corpus, session, bundles[i], .emu_from_tiers(parsed[[i]], sr))
     }
   }
   invisible(tibble::tibble(session = session, bundle = bundles, file = files))

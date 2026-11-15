@@ -12,9 +12,31 @@
 # Time nesting of alignable tiers is implicit (no links); EQL temporal
 # operators answer containment.
 
-# Internal: ms -> emuDB sample indices. A segment covers samples
-# [round(t0 * sr), round(t1 * sr) - 1], so adjacent segments stay contiguous.
-.ms_to_samples <- function(ms, sample_rate) round(ms * sample_rate / 1000)
+# Internal: ms -> emuDB sample indices, inverting the convention queries use
+# (start = (first - 0.5) / sr, end = (last + 0.5) / sr, point = p / sr).
+.first_sample <- function(ms, sample_rate) round(ms * sample_rate / 1000 + 0.5)
+.last_sample <- function(ms, sample_rate) round(ms * sample_rate / 1000 - 0.5)
+.point_sample <- function(ms, sample_rate) round(ms * sample_rate / 1000)
+
+# Internal: Praat tiers (seconds, from read_textgrid()) in the shape
+# .emu_from_tiers() takes. Empty intervals are the gaps between annotations
+# and are not imported.
+.tiers_from_textgrid <- function(tg) {
+  tg <- tg[!(tg$type == "IntervalTier" & !nzchar(tg$label)), , drop = FALSE]
+  tibble::tibble(
+    tier = tg$tier, type = "alignable", parent = NA_character_,
+    annotation_id = paste0("t", seq_len(nrow(tg))),
+    parent_annotation = NA_character_, previous_annotation = NA_character_,
+    start = tg$start * 1000, end = tg$end * 1000, time_source = "slot",
+    label = tg$label, seq = NA_integer_)
+}
+
+# Internal: tiers of an annotation file, by extension.
+.read_tiers <- function(path) {
+  switch(tolower(tools::file_ext(path)),
+    eaf = read_eaf(path),
+    textgrid = .tiers_from_textgrid(read_textgrid(path)))
+}
 
 # Internal: annotation_id -> c(first, last sample) from the header properties
 # written by write_eaf(); empty unless they were made at this sample rate.
@@ -26,8 +48,8 @@
   jsonlite::fromJSON(props[["reindeer:samples"]], simplifyVector = FALSE)
 }
 
-# Internal: tibble from read_eaf() -> list(levels, links, level_defs, link_defs)
-.emu_from_eaf <- function(x, sample_rate) {
+# Internal: tier tibble (read_eaf() or .tiers_from_textgrid()) -> list(levels, links, level_defs, link_defs)
+.emu_from_tiers <- function(x, sample_rate) {
   exact <- .eaf_exact_samples(attr(x, "properties"), sample_rate)
   if (nrow(x) == 0L) .import_abort("The EAF file holds no annotations.")
   if (anyNA(x$start) || anyNA(x$end)) {
@@ -88,9 +110,8 @@
       }
       l
     })
-    s0 <- .ms_to_samples(r$start, sample_rate)
-    s1 <- .ms_to_samples(r$end, sample_rate)
-    dur <- pmax(s1 - s0 - 1, 0)
+    s0 <- .first_sample(r$start, sample_rate)
+    dur <- pmax(.last_sample(r$end, sample_rate) - s0, 0)
     if (ty == "SEGMENT") {
       # exact sample positions from the header, where they agree with the ms
       m <- exact[r$annotation_id]
@@ -109,7 +130,7 @@
         it$sampleStart <- s0[k]
         it$sampleDur <- dur[k]
       } else if (ty == "EVENT") {
-        it$samplePoint <- s0[k]
+        it$samplePoint <- .point_sample(r$start[k], sample_rate)
       }
       it$labels <- labels[[k]]
       it
