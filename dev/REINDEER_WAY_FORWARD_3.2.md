@@ -321,6 +321,14 @@ test passes on superassp HEAD. **Release 3.1.1.**
 | G1.1–G1.6 | open |
 | G2.1–G2.2 | open |
 
+| E1 | done `76a8efe`: EAF 3.0 writer validates against the XSD |
+| E2 | done `e2d11c5`: read_eaf interpolation, `seq`, `time_source` |
+| E3 | done `a23e1a5`: per-bundle split, hierarchy from DBconfig |
+| E4 | done `2a37cff`: `import_media(annotations = .eaf)` |
+| E5 | done `a51562c`: exact sample map in the EAF header |
+
+E-series detail: `dev/EAF_STORAGE_ASSESSMENT.md`.
+
 G0 gate met locally (parity 0 skips, R4/R5 repros, contract on 3.2.3, check 0/0/0, lint clean). Released 3.1.1.
 
 ## Appendix: one-call repros (on `ec1aa02`)

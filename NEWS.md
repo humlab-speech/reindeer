@@ -1,3 +1,19 @@
+# reindeer (development version)
+
+- New: `import_media(annotations = )` imports `.eaf` files as bundle annotations
+  (alignable tiers become SEGMENT levels, reference tiers attributes or ITEM
+  levels). Sample positions written by `write_annotations()` are restored
+  exactly.
+- Changed: `write_annotations()` to `.eaf` writes EAF 3.0 that validates against
+  the schema: every annotation has its own time slots, `DATE` is a valid
+  `xs:dateTime`, all four constraints are present. It refuses a list spanning
+  several bundles (give a directory and `format =` to write one file per
+  bundle) and tiers that overlap; identical rows are dropped. Tier hierarchy
+  comes from the corpus' links or `parents =`.
+- Changed: `read_annotations()` on `.eaf` keeps symbolic (reference) tiers,
+  which previously vanished without a message; unaligned time slots are
+  interpolated with a warning.
+
 # reindeer 3.1.2
 
 - Fixed: `corpus(path, create = TRUE)` failed on Windows with "table session
