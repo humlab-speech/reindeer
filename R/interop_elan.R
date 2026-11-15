@@ -255,6 +255,102 @@ read_eaf <- function(path) {
        "reindeer:samples" = as.character(jsonlite::toJSON(m, auto_unbox = FALSE, digits = NA)))
 }
 
+# Internal: EAF 3.0 document from a tier specification.
+#   ann:   one row per annotation, in document order: tier, ann_id,
+#          kind ("alignable" | "ref"), start_ms, end_ms (integer ms),
+#          label, parent_ann (ref only)
+#   tiers: tier, parent (tier name or NA), lt (linguistic type id)
+#   props: named list of header PROPERTY values
+# One pair of TIME_SLOTs per alignable annotation: EAF forbids sharing a slot
+# between annotations that don't depend on each other. Slots are listed in
+# time order (ties keep document order); equal TIME_VALUEs are legal.
+.eaf_doc_from_tiers <- function(ann, tiers, props = list(), media_url = NULL,
+                                author = "reindeer") {
+  al <- ann$kind == "alignable"
+  vals <- c(rbind(ann$start_ms[al], ann$end_ms[al]))
+  ord <- order(vals, seq_along(vals))
+  rank <- integer(length(vals))
+  rank[ord] <- seq_along(vals)
+  ref1 <- ref2 <- rep(NA_integer_, nrow(ann))
+  ref1[al] <- rank[seq(1L, length(rank), by = 2L)]
+  ref2[al] <- rank[seq(2L, length(rank), by = 2L)]
+
+  doc <- xml2::xml_new_root(
+    "ANNOTATION_DOCUMENT",
+    AUTHOR = author,
+    DATE = .eaf_now(),
+    FORMAT = "3.0",
+    VERSION = "3.0",
+    "xmlns:xsi" = "http://www.w3.org/2001/XMLSchema-instance",
+    "xsi:noNamespaceSchemaLocation" = "http://www.mpi.nl/tools/elan/EAFv3.0.xsd"
+  )
+
+  header <- xml2::xml_add_child(doc, "HEADER", TIME_UNITS = "milliseconds")
+  if (!is.null(media_url) && nzchar(media_url)) {
+    md <- xml2::xml_add_child(header, "MEDIA_DESCRIPTOR",
+                              MEDIA_URL = media_url,
+                              MIME_TYPE = "audio/x-wav")
+    if (!grepl("^([a-z]+:|/)", media_url)) {
+      xml2::xml_set_attr(md, "RELATIVE_MEDIA_URL", media_url)
+    }
+  }
+  for (nm in names(props)) {
+    xml2::xml_add_child(header, "PROPERTY", props[[nm]], NAME = nm)
+  }
+
+  time_order <- xml2::xml_add_child(doc, "TIME_ORDER")
+  for (i in seq_along(ord)) {
+    xml2::xml_add_child(time_order, "TIME_SLOT",
+                        TIME_SLOT_ID = paste0("ts", i),
+                        TIME_VALUE = as.character(vals[ord[i]]))
+  }
+
+  for (t in seq_len(nrow(tiers))) {
+    tier <- xml2::xml_add_child(
+      doc, "TIER",
+      LINGUISTIC_TYPE_REF = tiers$lt[t],
+      TIER_ID = tiers$tier[t]
+    )
+    if (!is.na(tiers$parent[t])) xml2::xml_set_attr(tier, "PARENT_REF", tiers$parent[t])
+    for (k in which(ann$tier == tiers$tier[t])) {
+      node <- xml2::xml_add_child(tier, "ANNOTATION")
+      body <- if (al[k]) {
+        xml2::xml_add_child(
+          node, "ALIGNABLE_ANNOTATION",
+          ANNOTATION_ID = ann$ann_id[k],
+          TIME_SLOT_REF1 = paste0("ts", ref1[k]),
+          TIME_SLOT_REF2 = paste0("ts", ref2[k]))
+      } else {
+        xml2::xml_add_child(
+          node, "REF_ANNOTATION",
+          ANNOTATION_ID = ann$ann_id[k],
+          ANNOTATION_REF = ann$parent_ann[k])
+      }
+      xml2::xml_add_child(body, "ANNOTATION_VALUE", ann$label[k])
+    }
+  }
+
+  lts <- list(
+    "default-lt" = list(TIME_ALIGNABLE = "true"),
+    "included-lt" = list(TIME_ALIGNABLE = "true", CONSTRAINTS = "Included_In"),
+    "assoc-lt" = list(TIME_ALIGNABLE = "false", CONSTRAINTS = "Symbolic_Association"))
+  for (id in unique(c("default-lt", tiers$lt))) {
+    node <- xml2::xml_add_child(doc, "LINGUISTIC_TYPE", LINGUISTIC_TYPE_ID = id)
+    for (nm in names(lts[[id]])) xml2::xml_set_attr(node, nm, lts[[id]][[nm]])
+    xml2::xml_set_attr(node, "GRAPHIC_REFERENCES", "false")
+  }
+  xml2::xml_add_child(doc, "LOCALE", LANGUAGE_CODE = "und")
+  # ELAN writes all four predefined constraints into every document.
+  for (cn in list(
+    c("Time_Subdivision", "Time subdivision of parent annotation's time interval, no time gaps allowed within this interval"),
+    c("Symbolic_Subdivision", "Symbolic subdivision of a parent annotation. Annotations refering to the same parent are ordered"),
+    c("Symbolic_Association", "1-1 association with a parent annotation"),
+    c("Included_In", "Time alignable annotations within the parent annotation's time interval, gaps are allowed"))) {
+    xml2::xml_add_child(doc, "CONSTRAINT", DESCRIPTION = cn[2], STEREOTYPE = cn[1])
+  }
+  doc
+}
+
 # Internal: write a minimal EAF 3.0 document from a long-form tibble.
 .build_eaf_doc <- function(seg, levels, media_url, author, parents = NULL,
                            derived = FALSE) {
@@ -283,95 +379,17 @@ read_eaf <- function(path) {
   if (derived) parents <- .eaf_prune_parents(df, parents)
   .eaf_check_tiers(df, parents)
 
-  # One pair of TIME_SLOTs per annotation: EAF forbids sharing a slot between
-  # annotations that don't depend on each other. Slots are listed in time
-  # order (ties keep document order); equal TIME_VALUEs are legal.
-  n <- nrow(df)
-  vals <- c(rbind(df$.start_ms, df$.end_ms))
-  ord <- order(vals, seq_along(vals))
-  rank <- integer(length(vals))
-  rank[ord] <- seq_along(vals)
-
-  doc <- xml2::xml_new_root(
-    "ANNOTATION_DOCUMENT",
-    AUTHOR = author,
-    DATE = .eaf_now(),
-    FORMAT = "3.0",
-    VERSION = "3.0",
-    "xmlns:xsi" = "http://www.w3.org/2001/XMLSchema-instance",
-    "xsi:noNamespaceSchemaLocation" = "http://www.mpi.nl/tools/elan/EAFv3.0.xsd"
-  )
-
-  header <- xml2::xml_add_child(doc, "HEADER", TIME_UNITS = "milliseconds")
-  if (!is.null(media_url) && nzchar(media_url)) {
-    xml2::xml_add_child(header, "MEDIA_DESCRIPTOR",
-                        MEDIA_URL = media_url,
-                        MIME_TYPE = "audio/x-wav")
-  }
-  # EAF times are integer ms; keep exact sample positions of SEGMENT rows in
-  # header properties so an archive round trip loses nothing (see
-  # .eaf_sample_map()).
-  props <- .eaf_sample_props(df)
-  for (nm in names(props)) {
-    xml2::xml_add_child(header, "PROPERTY", props[[nm]], NAME = nm)
-  }
-
-  time_order <- xml2::xml_add_child(doc, "TIME_ORDER")
-  for (i in seq_along(ord)) {
-    xml2::xml_add_child(time_order, "TIME_SLOT",
-                        TIME_SLOT_ID = paste0("ts", i),
-                        TIME_VALUE = as.character(vals[ord[i]]))
-  }
-
-  k <- 0L
-  for (lvl in levels) {
-    rows <- df[df$level == lvl, , drop = FALSE]
-    parent <- if (lvl %in% names(parents)) parents[[lvl]]
-    tier <- xml2::xml_add_child(
-      doc, "TIER",
-      LINGUISTIC_TYPE_REF = if (is.null(parent)) "default-lt" else "included-lt",
-      TIER_ID = lvl
-    )
-    if (!is.null(parent)) xml2::xml_set_attr(tier, "PARENT_REF", parent)
-    for (j in seq_len(nrow(rows))) {
-      k <- k + 1L
-      ann <- xml2::xml_add_child(tier, "ANNOTATION")
-      align <- xml2::xml_add_child(
-        ann, "ALIGNABLE_ANNOTATION",
-        ANNOTATION_ID = paste0("a", k),
-        TIME_SLOT_REF1 = paste0("ts", rank[2L * k - 1L]),
-        TIME_SLOT_REF2 = paste0("ts", rank[2L * k])
-      )
-      xml2::xml_add_child(align, "ANNOTATION_VALUE", as.character(rows$labels[j]))
-    }
-  }
-
-  xml2::xml_add_child(
-    doc, "LINGUISTIC_TYPE",
-    LINGUISTIC_TYPE_ID = "default-lt",
-    TIME_ALIGNABLE = "true",
-    GRAPHIC_REFERENCES = "false"
-  )
-  if (length(parents) > 0L) {
-    xml2::xml_add_child(
-      doc, "LINGUISTIC_TYPE",
-      LINGUISTIC_TYPE_ID = "included-lt",
-      TIME_ALIGNABLE = "true",
-      CONSTRAINTS = "Included_In",
-      GRAPHIC_REFERENCES = "false"
-    )
-  }
-  xml2::xml_add_child(doc, "LOCALE", LANGUAGE_CODE = "und")
-  # ELAN writes all four predefined constraints into every document.
-  for (cn in list(
-    c("Time_Subdivision", "Time subdivision of parent annotation's time interval, no time gaps allowed within this interval"),
-    c("Symbolic_Subdivision", "Symbolic subdivision of a parent annotation. Annotations refering to the same parent are ordered"),
-    c("Symbolic_Association", "1-1 association with a parent annotation"),
-    c("Included_In", "Time alignable annotations within the parent annotation's time interval, gaps are allowed"))) {
-    xml2::xml_add_child(doc, "CONSTRAINT", DESCRIPTION = cn[2], STEREOTYPE = cn[1])
-  }
-
-  doc
+  ann <- tibble::tibble(
+    tier = df$level, ann_id = paste0("a", seq_len(nrow(df))), kind = "alignable",
+    start_ms = df$.start_ms, end_ms = df$.end_ms,
+    label = as.character(df$labels), parent_ann = NA_character_)
+  par <- if (length(parents) == 0L) rep(NA_character_, length(levels)) else unname(parents[levels])
+  tiers <- tibble::tibble(
+    tier = levels, parent = par,
+    lt = ifelse(is.na(par), "default-lt", "included-lt"))
+  # exact sample positions of SEGMENT rows, so an archive round trip is lossless
+  .eaf_doc_from_tiers(ann, tiers, props = .eaf_sample_props(df),
+                      media_url = media_url, author = author)
 }
 
 #' Write a segment_list as an ELAN .eaf file

@@ -55,6 +55,10 @@
   if (anyNA(x$start) || anyNA(x$end)) {
     .import_abort("{sum(is.na(x$start) | is.na(x$end))} annotation{?s} without a time; cannot import.")
   }
+  if (!is.null(attr(x, "properties")[["reindeer:levels"]])) {
+    built <- .emu_from_reindeer(x, sample_rate, attr(x, "properties"))
+    if (!is.null(built)) return(built)
+  }
   tiers <- unique(x$tier)
   mixed <- tiers[vapply(tiers, function(t) length(unique(x$type[x$tier == t])) > 1L, logical(1))]
   if (length(mixed) > 0L) {
@@ -164,7 +168,8 @@
     attrs <- lapply(d$attributes, function(a) list(name = a, type = "STRING"))
     if (is.na(i)) {
       cfg$levelDefinitions[[length(cfg$levelDefinitions) + 1L]] <-
-        list(name = d$name, type = d$type, attributeDefinitions = attrs)
+        if (!is.null(d$raw)) d$raw else
+          list(name = d$name, type = d$type, attributeDefinitions = attrs)
       have <- c(have, d$name)
     } else {
       old <- cfg$levelDefinitions[[i]]
@@ -210,4 +215,90 @@
   f <- file.path(corpus@basePath, paste0(session, "_ses"), paste0(bundle, "_bndl"),
                  paste0(bundle, "_annot.json"))
   jsonlite::read_json(f)$sampleRate
+}
+
+# Internal: restore a bundle written by write_eaf_bundle() from its header
+# properties, checked against the visible tiers. NULL (with a warning) when
+# they disagree, so the caller imports the tiers as they are.
+.emu_from_reindeer <- function(x, sample_rate, props) {
+  bad <- function(why) {
+    .eaf_warn("The {.field reindeer:*} properties do not match the tiers ({why}); importing the tiers as they are.")
+    NULL
+  }
+  parse <- function(nm) tryCatch(jsonlite::fromJSON(props[[nm]], simplifyVector = FALSE),
+                                 error = function(e) NULL)
+  meta <- parse("reindeer:levels")
+  links <- parse("reindeer:links")
+  dbc <- parse("reindeer:dbconfig")
+  if (is.null(meta) || is.null(links) || is.null(dbc)) return(bad("unreadable"))
+  if (!isTRUE(as.numeric(props[["reindeer:sample_rate"]]) == sample_rate)) {
+    return(bad("sample rate differs"))
+  }
+  samples <- .eaf_exact_samples(props, sample_rate)
+  id_of <- function(ann_id) suppressWarnings(as.integer(sub("^a", "", ann_id)))
+  prim <- x[x$type == "alignable", , drop = FALSE]
+  refs <- x[x$type == "ref", , drop = FALSE]
+
+  levels <- list()
+  level_defs <- list()
+  all_ids <- integer()
+  for (m in meta) {
+    lv <- m$name
+    tiers <- as.character(unlist(m$tiers))
+    attrs <- as.character(unlist(m$attributes))
+    ids <- as.integer(unlist(m$ids))
+    r <- prim[prim$tier %in% tiers, , drop = FALSE]
+    rid <- id_of(r$annotation_id)
+    if (anyNA(rid) || anyDuplicated(rid) || !setequal(rid, ids)) {
+      return(bad(paste0("level ", lv, " differs from the recorded items")))
+    }
+    r <- r[match(ids, rid), , drop = FALSE]
+    extra <- lapply(seq_along(attrs), function(j) {
+      at <- c(attrs[[j]], if (length(tiers) > 1L) paste0(attrs[[j]], ".", seq_along(tiers)[-1L]))
+      e <- refs[refs$tier %in% at, , drop = FALSE]
+      stats::setNames(e$label, id_of(e$parent_annotation))
+    })
+    labels <- lapply(seq_along(ids), function(k) {
+      l <- list(list(name = lv, value = r$label[k]))
+      for (j in seq_along(attrs)) {
+        v <- extra[[j]][as.character(ids[k])]
+        if (!is.na(v)) l[[length(l) + 1L]] <- list(name = attrs[[j]], value = unname(v))
+      }
+      l
+    })
+    items <- lapply(seq_along(ids), function(k) {
+      it <- list(id = ids[k])
+      sm <- samples[[paste0("a", ids[k])]]
+      if (m$type == "SEGMENT") {
+        s0 <- .first_sample(r$start[k], sample_rate)
+        e0 <- .last_sample(r$end[k], sample_rate)
+        if (!is.null(sm) && abs((sm[[1L]] - 0.5) * 1000 / sample_rate - r$start[k]) <= 0.5 &&
+            abs((sm[[2L]] + 0.5) * 1000 / sample_rate - r$end[k]) <= 0.5) {
+          s0 <- sm[[1L]]
+          e0 <- sm[[2L]]
+        }
+        it$sampleStart <- s0
+        it$sampleDur <- max(e0 - s0, 0)
+      } else if (m$type == "EVENT") {
+        p <- .point_sample(r$start[k], sample_rate)
+        if (!is.null(sm) && abs(sm[[1L]] * 1000 / sample_rate - r$start[k]) <= 0.5) p <- sm[[1L]]
+        it$samplePoint <- p
+      }
+      it$labels <- labels[[k]]
+      it
+    })
+    levels[[length(levels) + 1L]] <- list(name = lv, type = m$type, items = items)
+    raw <- Filter(function(d) identical(d$name, lv), dbc$levelDefinitions)
+    level_defs[[length(level_defs) + 1L]] <- list(
+      name = lv, type = m$type, attributes = c(lv, attrs),
+      raw = if (length(raw) > 0L) raw[[1L]])
+    all_ids <- c(all_ids, ids)
+  }
+  lk <- lapply(links, function(l) list(fromID = as.integer(l[[1L]]), toID = as.integer(l[[2L]])))
+  ends <- unlist(lapply(lk, unlist))
+  if (anyDuplicated(all_ids) || !all(ends %in% all_ids)) return(bad("links reference unknown items"))
+  names_in <- vapply(meta, `[[`, "", "name")
+  link_defs <- Filter(function(d) d$superlevelName %in% names_in && d$sublevelName %in% names_in,
+                      dbc$linkDefinitions)
+  list(levels = levels, links = lk, level_defs = level_defs, link_defs = link_defs)
 }

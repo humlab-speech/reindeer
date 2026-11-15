@@ -131,3 +131,59 @@ test_that("corp@config sees levels added by an import", {
   import_media(corp, ae_wav(), session = "S1", annotations = hand_eaf())
   expect_true("word" %in% vapply(corp@config$levelDefinitions, `[[`, "", "name"))
 })
+
+# --- whole-bundle archive round trip ----------------------------------------
+
+annot_tables <- function(corp, session, bundle) {
+  f <- file.path(corp@basePath, paste0(session, "_ses"), paste0(bundle, "_bndl"),
+                 paste0(bundle, "_annot.json"))
+  a <- parse_annot_json(paste(readLines(f, warn = FALSE), collapse = "\n"), "u", session, bundle)
+  list(items = as.data.frame(a$items)[, c("item_id", "level", "type", "seq_idx",
+                                          "sample_point", "sample_start", "sample_dur")],
+       labels = as.data.frame(a$labels)[, c("item_id", "label_idx", "name", "label")],
+       links = as.data.frame(a$links)[, c("from_id", "to_id")])
+}
+sorted <- function(d, by) { d <- d[do.call(order, d[by]), , drop = FALSE]; rownames(d) <- NULL; d }
+
+test_that("a whole bundle survives an EAF archive round trip exactly", {
+  skip_if_no_emuR()
+  src <- demo_corpus()
+  d <- withr::local_tempdir()
+  f <- write_annotations(src, d, format = "eaf", bundle = "msajc003")
+  expect_equal(basename(f), "msajc003.eaf")
+  corp <- new_corpus()
+  import_media(corp, ae_wav(), session = "0000", annotations = f)
+  a <- annot_tables(src, "0000", "msajc003")
+  b <- annot_tables(corp, "0000", "msajc003")
+  expect_equal(sorted(b$items, c("level", "item_id")), sorted(a$items, c("level", "item_id")))
+  expect_equal(sorted(b$labels, c("item_id", "label_idx")), sorted(a$labels, c("item_id", "label_idx")))
+  expect_equal(sorted(b$links, c("from_id", "to_id")), sorted(a$links, c("from_id", "to_id")))
+  # level definitions, with label groups, come across
+  ph <- Filter(function(l) l$name == "Phonetic", load_DBconfig(corp)$levelDefinitions)[[1]]
+  expect_gt(length(ph$attributeDefinitions[[1]]$labelGroups), 0L)
+  expect_gt(length(load_DBconfig(corp)$linkDefinitions), 0L)
+})
+
+test_that("the archive EAF is plain tiers: overflow tiers and attribute tiers", {
+  skip_if_no_emuR()
+  d <- withr::local_tempdir()
+  f <- write_annotations(demo_corpus(), d, format = "eaf", bundle = "msajc003")
+  x <- read_eaf(f)
+  expect_true(all(c("Word", "Word.2") %in% x$tier))   # overlapping Word items
+  expect_true("ref" %in% x$type)                      # extra attributes
+  # no overlaps on any tier (the EAF rule)
+  for (t in unique(x$tier[x$type == "alignable"])) {
+    r <- x[x$tier == t, ]; r <- r[order(r$start, r$end), ]
+    expect_true(all(r$start[-1] >= r$end[-nrow(r)]), info = t)
+  }
+})
+
+test_that("tampered reindeer properties fall back to the visible tiers with a warning", {
+  skip_if_no_emuR()
+  d <- withr::local_tempdir()
+  f <- write_annotations(demo_corpus(), d, format = "eaf", bundle = "msajc003")
+  x <- read_eaf(f)
+  attr(x, "properties")[["reindeer:levels"]] <- sub('"ids":\\[', '"ids":[999999,', attr(x, "properties")[["reindeer:levels"]])
+  expect_warning(built <- .emu_from_tiers(x, 20000), "do not match", class = "reindeer_eaf_warning")
+  expect_true(length(built$levels) > 0L)
+})

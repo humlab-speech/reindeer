@@ -37,8 +37,14 @@ read_annotations <- function(path) {
 #' `segs` may span several bundles: one file per bundle is written as
 #' `<bundle>.<format>`, and `format` must be given.
 #'
-#' @param segs A `segment_list` or data frame with `level`, `labels`, `start`,
-#'   `end`.
+#' `segs` may also be a [corpus()]: every level of every bundle (or of the
+#' `session` / `bundle` given in `...`) is written to `path` as
+#' `<bundle>.eaf`, taken from the annotation files, with hierarchy, extra
+#' attributes and exact sample positions. The EAFs are standard EAF 3.0;
+#' `import_media(annotations = )` restores the bundles from them.
+#'
+#' @param segs A `segment_list`, data frame with `level`, `labels`, `start`,
+#'   `end`, or a [corpus()].
 #' @param path Output path ending in `.eaf` or `.TextGrid`, or a directory.
 #' @param ... Passed to the format writer. For ELAN, `parents` (named vector,
 #'   child level -> parent level) sets the tier hierarchy; by default it is
@@ -51,6 +57,9 @@ read_annotations <- function(path) {
 #' write_annotations(segs, tempfile(fileext = ".TextGrid"))
 #' @export
 write_annotations <- function(segs, path, ..., format = NULL) {
+  if (S7::S7_inherits(segs, corpus)) {
+    return(invisible(.write_corpus_annotations(segs, path, format, ...)))
+  }
   if (S7::S7_inherits(segs, lazy_segment_list)) segs <- dplyr::collect(segs)
   if (dir.exists(path)) return(invisible(.write_annotations_split(segs, path, format, ...)))
   switch(tolower(tools::file_ext(path)),

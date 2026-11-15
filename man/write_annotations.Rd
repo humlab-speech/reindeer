@@ -7,8 +7,8 @@
 write_annotations(segs, path, ..., format = NULL)
 }
 \arguments{
-\item{segs}{A \code{segment_list} or data frame with \code{level}, \code{labels}, \code{start},
-\code{end}.}
+\item{segs}{A \code{segment_list}, data frame with \code{level}, \code{labels}, \code{start},
+\code{end}, or a \code{\link[=corpus]{corpus()}}.}
 
 \item{path}{Output path ending in \code{.eaf} or \code{.TextGrid}, or a directory.}
 
@@ -30,6 +30,12 @@ The format is taken from the file extension (\code{.eaf}, \code{.TextGrid}).
 A file describes one recording. If \code{path} is an existing directory,
 \code{segs} may span several bundles: one file per bundle is written as
 \verb{<bundle>.<format>}, and \code{format} must be given.
+
+\code{segs} may also be a \code{\link[=corpus]{corpus()}}: every level of every bundle (or of the
+\code{session} / \code{bundle} given in \code{...}) is written to \code{path} as
+\verb{<bundle>.eaf}, taken from the annotation files, with hierarchy, extra
+attributes and exact sample positions. The EAFs are standard EAF 3.0;
+\code{import_media(annotations = )} restores the bundles from them.
 }
 \examples{
 segs <- collect(query(demo_corpus(), "Phonetic == t"))

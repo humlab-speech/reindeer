@@ -222,3 +222,17 @@ test_that("an EAF carrying sample properties validates against the schema", {
   res <- xml2::xml_validate(xml2::read_xml(out), xml2::read_xml(xsd))
   expect_true(res, info = paste(attr(res, "errors"), collapse = "; "))
 })
+
+test_that("a whole-bundle archive EAF validates against the schema", {
+  skip_on_cran(); skip_if_no_emuR()
+  xsd <- tempfile(fileext = ".xsd"); on.exit(unlink(xsd), add = TRUE)
+  ok <- tryCatch({
+    suppressWarnings(utils::download.file(
+      "https://www.mpi.nl/tools/elan/EAFv3.0.xsd", xsd, quiet = TRUE)); TRUE
+  }, error = function(e) FALSE)
+  skip_if_not(ok, "EAF XSD not reachable")
+  d <- withr::local_tempdir()
+  f <- write_annotations(demo_corpus(), d, format = "eaf", bundle = "msajc003")
+  res <- xml2::xml_validate(xml2::read_xml(f), xml2::read_xml(xsd))
+  expect_true(res, info = paste(attr(res, "errors"), collapse = "; "))
+})
