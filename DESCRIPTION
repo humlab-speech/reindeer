@@ -54,6 +54,7 @@ Suggests:
     rmarkdown,
     superassp (>= 3.2.3),
     eggstract,
+    pladdrr (>= 4.8.34),
     openxlsx,
     av,
     rstudioapi,
@@ -66,6 +67,7 @@ Suggests:
     DT
 Remotes:
   github::humlab-speech/superassp,
+  github::humlab-speech/pladdrr,
 RdMacros: Rdpack
 Roxygen: list(markdown = TRUE)
 Depends: 

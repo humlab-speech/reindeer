@@ -55,6 +55,7 @@
   url <- switch(pkg,
     eggstract  = "https://github.com/humlab-speech/eggstract",
     superassp  = "https://github.com/humlab-speech/superassp",
+    pladdrr    = "https://github.com/humlab-speech/pladdrr",
     NULL
   )
   msg <- c(

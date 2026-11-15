@@ -2,10 +2,8 @@
 # Praat TextGrid round-trip
 # ==============================================================================
 #
-# Pure-R parser/writer for Praat TextGrid files. Supports both "long" and
-# "short" text formats (UTF-8 and UTF-16 LE/BE with BOM detection). The
-# format is line-oriented plain text, so we don't need a dedicated YAML/XML
-# library here.
+# Reading goes through pladdrr (Praat's own reader); writing is pure R (long
+# or short text format, gaps filled with empty intervals).
 #
 # A TextGrid is a list of tiers, where each tier is either an IntervalTier
 # (segments with start/end/label) or a TextTier (events with time/label).
@@ -13,154 +11,46 @@
 #   tier, type, start, end, label
 # (TextTier rows have start == end.)
 
-# Internal: read a TextGrid file as a single UTF-8 character vector, one
-# element per line. Detect UTF-16 LE/BE BOMs and convert.
-.read_textgrid_lines <- function(path) {
-  raw <- readBin(path, what = "raw", n = file.info(path)$size)
-  enc <- if (length(raw) >= 2 && raw[1] == as.raw(0xFF) &&
-              raw[2] == as.raw(0xFE)) {
-    "UTF-16LE"
-  } else if (length(raw) >= 2 && raw[1] == as.raw(0xFE) &&
-                raw[2] == as.raw(0xFF)) {
-    "UTF-16BE"
-  } else if (length(raw) >= 3 && raw[1] == as.raw(0xEF) &&
-                raw[2] == as.raw(0xBB) && raw[3] == as.raw(0xBF)) {
-    "UTF-8"
-  } else {
-    "UTF-8"
+# Internal: read a TextGrid with pladdrr (Praat's own reader: long and short
+# text format, UTF-8/UTF-16, binary) into the flat tibble described above.
+# Tiers keep file order; times are seconds.
+.read_textgrid_pladdrr <- function(path) {
+  if (!requireNamespace("pladdrr", quietly = TRUE)) {
+    .companion_abort("pladdrr", "reading Praat TextGrids")
   }
-  text <- iconv(list(raw), from = enc, to = "UTF-8")[[1]]
-  if (is.na(text)) {
-    # iconv may fail when the BOM was already stripped via encoding override.
-    # Fall back to a plain readLines pass.
-    return(readLines(path, encoding = "UTF-8", warn = FALSE))
-  }
-  strsplit(text, "\r?\n", fixed = FALSE)[[1]]
-}
-
-# Internal: pull a quoted string value out of a TextGrid line like:
-#   text = "consonant"
-# Returns the raw string content (with embedded quote escaping reversed).
-.tg_value_str <- function(line) {
-  m <- regmatches(line, regexec("=\\s*\"((?:[^\"]|\"\")*)\"", line))[[1]]
-  if (length(m) < 2) return(NA_character_)
-  gsub('""', '"', m[2], fixed = TRUE)
-}
-
-# Internal: pull a numeric value out of a TextGrid line like:
-#   xmin = 0.0
-.tg_value_num <- function(line) {
-  m <- regmatches(line, regexec("=\\s*([-+]?[0-9]*\\.?[0-9]+(?:[eE][-+]?[0-9]+)?)",
-                                  line))[[1]]
-  if (length(m) < 2) return(NA_real_)
-  suppressWarnings(as.numeric(m[2]))
-}
-
-# Internal: parse a long-format TextGrid given as a vector of lines.
-# Returns a tibble of (tier, type, start, end, label).
-.parse_textgrid_long <- function(lines) {
-  rows <- list()
-  cur_tier <- NA_character_
-  cur_type <- NA_character_
-  for (i in seq_along(lines)) {
-    ln <- lines[i]
-    if (grepl("class\\s*=\\s*\"IntervalTier\"", ln)) cur_type <- "IntervalTier"
-    else if (grepl("class\\s*=\\s*\"TextTier\"", ln)) cur_type <- "TextTier"
-    if (grepl("name\\s*=\\s*\"", ln) && !grepl("number\\s*=", ln)) {
-      cur_tier <- .tg_value_str(ln)
-    }
-    if (grepl("^\\s*intervals\\s*\\[[0-9]+\\]\\s*:", ln) ||
-        grepl("^\\s*points\\s*\\[[0-9]+\\]\\s*:", ln)) {
-      is_point <- grepl("^\\s*points", ln)
-      x1 <- .tg_value_num(lines[i + 1])
-      x2 <- if (is_point) x1 else .tg_value_num(lines[i + 2])
-      tx <- if (is_point) .tg_value_str(lines[i + 2]) else .tg_value_str(lines[i + 3])
-      rows[[length(rows) + 1L]] <- list(
-        tier = cur_tier,
-        type = if (is_point) "TextTier" else "IntervalTier",
-        start = x1,
-        end = x2,
-        label = tx
-      )
-    }
-  }
-  tibble::as_tibble(do.call(rbind.data.frame, c(rows, stringsAsFactors = FALSE)))
-}
-
-# Internal: parse the short format. The short format strips field names; each
-# tier block lists xmin/xmax/n_intervals followed by tuples of xmin/xmax/text
-# (or number/text for point tiers). This implementation handles both.
-.parse_textgrid_short <- function(lines) {
-  # Strip surrounding whitespace; keep blank lines as separators.
-  lines <- trimws(lines)
-  rows <- list()
-  i <- 1L
-  n <- length(lines)
-  # Skip header
-  while (i <= n && !grepl('^"(IntervalTier|TextTier)"$', lines[i])) i <- i + 1L
-  while (i <= n) {
-    if (!grepl('^"(IntervalTier|TextTier)"$', lines[i])) {
-      i <- i + 1L; next
-    }
-    type <- gsub('"', '', lines[i], fixed = TRUE)
-    tier_name <- gsub('"', '', lines[i + 1L], fixed = TRUE)
-    # tier xmin, xmax, count
-    n_items <- suppressWarnings(as.integer(lines[i + 4L]))
-    j <- i + 5L
-    for (k in seq_len(n_items %or_empty% 0L)) {
-      if (type == "IntervalTier") {
-        x1 <- suppressWarnings(as.numeric(lines[j]))
-        x2 <- suppressWarnings(as.numeric(lines[j + 1L]))
-        tx <- gsub('^"|"$', '', lines[j + 2L])
-        rows[[length(rows) + 1L]] <- list(
-          tier = tier_name, type = type,
-          start = x1, end = x2, label = tx
-        )
-        j <- j + 3L
-      } else {
-        x1 <- suppressWarnings(as.numeric(lines[j]))
-        tx <- gsub('^"|"$', '', lines[j + 1L])
-        rows[[length(rows) + 1L]] <- list(
-          tier = tier_name, type = type,
-          start = x1, end = x1, label = tx
-        )
-        j <- j + 2L
-      }
-    }
-    i <- j
-  }
-  tibble::as_tibble(do.call(rbind.data.frame, c(rows, stringsAsFactors = FALSE)))
+  tg <- tryCatch(pladdrr::TextGrid(path), error = function(e) {
+    .import_abort("Cannot read {.path {path}} as a TextGrid: {conditionMessage(e)}")
+  })
+  d <- as.data.frame(tg$as_data_frame())
+  tiers <- tg$get_tier_names()
+  d <- d[order(match(d$tier_name, tiers), d$item_number), , drop = FALSE]
+  point <- d$tier_type == "point"
+  tibble::tibble(
+    tier = d$tier_name,
+    type = ifelse(point, "TextTier", "IntervalTier"),
+    start = d$start_time,
+    end = ifelse(point, d$start_time, d$end_time),
+    label = d$label
+  )
 }
 
 #' Read a Praat TextGrid into a tibble
 #'
-#' Pure-R parser for Praat TextGrid files (both long and short text
-#' format, UTF-8 and UTF-16 with BOM). Returns a tibble with one row per
-#' interval / point, suitable for feeding into a `segment_list` after
-#' column renaming.
+#' Reads through pladdrr (Praat's own TextGrid reader), so every format
+#' Praat writes is accepted. Returns a tibble with one row per interval /
+#' point, in file order, including empty-labelled intervals.
 #'
 #' @param path Path to a `.TextGrid` file.
-#' @param encoding Optional encoding hint. The BOM is auto-detected; this
-#'   argument is reserved for files without a BOM.
 #' @return A tibble with columns `tier`, `type` (`"IntervalTier"` or
-#'   `"TextTier"`), `start`, `end`, `label`.
-#' @examplesIf interactive()
-#' tg <- read_textgrid("speech.TextGrid")
-#' head(tg)
+#'   `"TextTier"`), `start`, `end` (seconds), `label`.
 #' @noRd
-read_textgrid <- function(path, encoding = "UTF-8") {
-    if (!file.exists(path)) {
+read_textgrid <- function(path) {
+  if (!file.exists(path)) {
     cli::cli_abort("File not found: {.path {path}}")
   }
-  lines <- .read_textgrid_lines(path)
-  # Short format starts with File type = "ooTextFile" and lacks "xmin =" etc.
-  long_form <- any(grepl("^\\s*xmin\\s*=", lines))
-  if (long_form) {
-    .parse_textgrid_long(lines)
-  } else {
-    .parse_textgrid_short(lines)
-  }
+  .read_textgrid_pladdrr(path)
 }
+
 
 # Internal: escape embedded quotes in a label per Praat convention.
 .tg_escape <- function(s) {
