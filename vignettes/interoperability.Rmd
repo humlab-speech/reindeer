@@ -27,10 +27,16 @@ ann <- read_annotations(tg)
 ann
 ```
 
+An ELAN file describes one recording, so give `write_annotations()` a
+directory to write one file per bundle. `import_media(annotations = )` reads
+such files back as bundle annotations.
+
 ```{r eaf}
-eaf <- tempfile(fileext = ".eaf")
-write_annotations(segs, eaf)
-nrow(read_annotations(eaf)) == nrow(segs)
+eaf_dir <- tempfile()
+dir.create(eaf_dir)
+files <- write_annotations(segs, eaf_dir, format = "eaf")
+basename(files)
+nrow(read_annotations(files[1]))
 ```
 
 ## Coming from emuR
