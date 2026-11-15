@@ -1,7 +1,9 @@
 meta <- utils::packageDescription("reindeer")
-year <- sub("-.*", "", meta$Date)
+# packageDescription() returns NA (not a list) when the package is not installed
+installed <- is.list(meta)
+year <- if (installed) sub("-.*", "", meta$Date) else ""
 if (is.null(year) || !nzchar(year)) year <- format(Sys.Date(), "%Y")
-vers <- paste("R package version", meta$Version)
+vers <- paste("R package version", if (installed) meta$Version else "")
 
 bibentry(
   bibtype = "Manual",

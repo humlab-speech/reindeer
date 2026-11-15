@@ -146,9 +146,11 @@ initialize_metadata_schema <- function(con) {
                       stringsAsFactors = FALSE))
   }
 
+  # Fixed-prefix strip: basePath is not a regex (Windows `\\`, `.`, `+`, `(`).
+  base <- normalizePath(basePath, winslash = "/", mustWork = FALSE)
+  full <- normalizePath(files, winslash = "/", mustWork = FALSE)
   data.frame(
-    rel_path = sub(paste0("^", normalizePath(basePath, mustWork = FALSE), "/?"), "",
-                   normalizePath(files, mustWork = FALSE)),
+    rel_path = substring(full, nchar(base) + 2L),
     mtime = as.numeric(file.mtime(files)),
     stringsAsFactors = FALSE
   )
