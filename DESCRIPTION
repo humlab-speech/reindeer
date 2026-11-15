@@ -105,6 +105,8 @@ Collate:
     'segment_list_quantify.R'
     'quantify_corpus.R'
     'import_bundle.R'
+    'import_eaf.R'
+    'export_eaf_bundle.R'
     'interop_elan.R'
     'interop_textgrid.R'
     'json_utils.R'
