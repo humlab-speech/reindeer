@@ -155,7 +155,7 @@ test_that("import_media() imports many files, checks them first, applies metadat
   expect_equal(m$Speaker[m$bundle == "newB"], "y")
   expect_true(file.exists(file.path(corp@basePath, "9999_ses", "newA_bndl", "newA.wav")))
   expect_error(import_media(corp, a, session = "9999"), class = "reindeer_import_error")
-  expect_error(import_media(corp, a, session = "S", annotations = "x.TextGrid"), "not supported")
+  expect_error(import_media(corp, a, session = "S", annotations = "x.TextGrid"), "Only")
 })
 
 test_that("corpus(create = TRUE) builds a full cache, and a stale cache is replaced", {

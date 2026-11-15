@@ -156,8 +156,12 @@ import_session <- function(corpus_obj, session, bundles,
 #' @param session Session name.
 #' @param metadata `NULL`; a named list applied to every bundle; or a data
 #'   frame with a `bundle` column (one row per file) of per-bundle metadata.
-#' @param annotations Reserved for per-file TextGrid/EAF import; must be
-#'   `NULL` for now.
+#' @param annotations `NULL`, or one `.eaf` path per file (same order) to
+#'   annotate the new bundles with. Alignable tiers become SEGMENT levels
+#'   (EVENT if every annotation is a point); reference tiers become extra
+#'   attributes (one child per parent) or ITEM levels (several). Levels are
+#'   added to the corpus configuration; nothing is written if any file fails
+#'   the checks. EAF times are integer ms, so sample positions are rounded.
 #' @param tracks Generate the corpus' registered tracks for the new bundles
 #'   (default `TRUE`).
 #' @param verbose Print progress.
@@ -174,11 +178,9 @@ import_media <- function(corpus, files, session, metadata = NULL,
   if (!S7::S7_inherits(corpus, reindeer::corpus)) {
     cli::cli_abort("{.arg corpus} must be a corpus")
   }
-  if (!is.null(annotations)) {
-    cli::cli_abort("{.arg annotations} is not supported yet; import the media first, then annotate.")
-  }
   files <- as.character(files)
-  fail <- function(msg) cli::cli_abort(msg, class = c("reindeer_import_error", "reindeer_error"))
+  fail <- function(msg) cli::cli_abort(msg, class = c("reindeer_import_error", "reindeer_error"),
+                                      .envir = parent.frame())
   if (length(files) == 0L) fail("No files to import.")
   missing <- files[!file.exists(files)]
   if (length(missing) > 0L) fail(c("Files not found:", stats::setNames(missing, rep("x", length(missing)))))
@@ -186,6 +188,16 @@ import_media <- function(corpus, files, session, metadata = NULL,
   if (anyDuplicated(bundles)) fail("Two files would become the same bundle name.")
   if (!all(vapply(c(session, bundles), .safe_part, logical(1)))) {
     fail("Session and file names must not contain path separators or '..'.")
+  }
+  if (!is.null(annotations)) {
+    annotations <- as.character(annotations)
+    if (length(annotations) != length(files)) {
+      fail("{.arg annotations} needs one path per file ({length(files)}), got {length(annotations)}.")
+    }
+    bad_ext <- annotations[tolower(tools::file_ext(annotations)) != "eaf"]
+    if (length(bad_ext) > 0L) fail(c("Only {.val .eaf} annotations can be imported:", stats::setNames(bad_ext, rep("x", length(bad_ext)))))
+    parsed <- lapply(annotations, read_eaf)
+    invisible(lapply(parsed, .emu_from_eaf, sample_rate = 1000))  # checks only
   }
   existing <- list_bundles_from_cache(get_corpus_connection(corpus), corpus@.uuid)
   clash <- bundles[bundles %in% existing$name[existing$session == session]]
@@ -204,6 +216,10 @@ import_media <- function(corpus, files, session, metadata = NULL,
   for (i in seq_along(files)) {
     import_bundle(corpus, session, bundles[i], media = files[i],
                   metadata = per_bundle(bundles[i]), tracks = tracks, verbose = verbose)
+    if (!is.null(annotations)) {
+      sr <- .bundle_sample_rate(corpus, session, bundles[i])
+      .import_eaf_into_bundle(corpus, session, bundles[i], .emu_from_eaf(parsed[[i]], sr))
+    }
   }
   invisible(tibble::tibble(session = session, bundle = bundles, file = files))
 }

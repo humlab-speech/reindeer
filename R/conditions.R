@@ -109,3 +109,10 @@
     " " = sprintf("       %s", caret)
   )
 }
+
+#' @keywords internal
+.import_abort <- function(message, ..., call = rlang::caller_env(),
+                          .envir = rlang::caller_env()) {
+  cli::cli_abort(message, ..., call = call, .envir = .envir,
+                 class = c("reindeer_import_error", "reindeer_error"))
+}

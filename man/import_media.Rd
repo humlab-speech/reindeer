@@ -24,8 +24,12 @@ import_media(
 \item{metadata}{\code{NULL}; a named list applied to every bundle; or a data
 frame with a \code{bundle} column (one row per file) of per-bundle metadata.}
 
-\item{annotations}{Reserved for per-file TextGrid/EAF import; must be
-\code{NULL} for now.}
+\item{annotations}{\code{NULL}, or one \code{.eaf} path per file (same order) to
+annotate the new bundles with. Alignable tiers become SEGMENT levels
+(EVENT if every annotation is a point); reference tiers become extra
+attributes (one child per parent) or ITEM levels (several). Levels are
+added to the corpus configuration; nothing is written if any file fails
+the checks. EAF times are integer ms, so sample positions are rounded.}
 
 \item{tracks}{Generate the corpus' registered tracks for the new bundles
 (default \code{TRUE}).}
