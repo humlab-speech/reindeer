@@ -229,7 +229,7 @@ bundle_list <- S7::new_class(
     }
 
     S7::new_object(
-      .parent = .data
+      .data
     )
   },
   validator = function(self) {
