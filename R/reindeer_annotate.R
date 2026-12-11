@@ -129,7 +129,8 @@ S7::method(review, corpus) <- function(corpus, seglist, tracks = NULL,
                     debug = "debug", debug_level = "debugLevel")
 
 .artic_args <- function(dots, fn) {
-  dots <- .rename_args(dots, stats::setNames(names(.artic_arg_map), unname(.artic_arg_map)), fn)
+  renamed <- .artic_arg_map[names(.artic_arg_map) != .artic_arg_map]  # old camelCase only
+  dots <- .rename_args(dots, stats::setNames(names(renamed), unname(renamed)), fn)
   unknown <- setdiff(names(dots), names(.artic_arg_map))
   if (length(unknown) > 0L) {
     cli::cli_abort(c("Unknown argument(s) to {.fn {fn}}: {.arg {unknown}}.",

@@ -198,3 +198,44 @@ test_that("a second annotate() replaces the first server and unload leaves none 
   reindeer:::.onUnload(NULL)
   expect_length(httpuv::listServers(), 0L)
 })
+
+# Drive the session's websocket handler with a fake socket: returns the parsed replies.
+artic_replies <- function(requests, envir = parent.frame()) {
+  dist <- stub_artic(envir = envir)
+  corp <- create_isolated_ae_corpus()
+  captured <- new.env()
+  testthat::local_mocked_bindings(
+    startServer = function(host, port, app) { captured$app <- app; NULL },
+    .package = "httpuv", .env = envir
+  )
+  suppressMessages(annotate(corp, app_dir = dist, auto_open_url = "", use_viewer = FALSE))
+  sent <- character()
+  receive <- NULL
+  ws <- list(onMessage = function(f) receive <<- f, onClose = function(f) NULL,
+             send = function(x) sent <<- c(sent, as.character(x)))
+  suppressMessages(captured$app$onWSOpen(ws))
+  for (r in requests) suppressMessages(receive(FALSE, jsonlite::toJSON(r, auto_unbox = TRUE)))
+  lapply(sent, jsonlite::fromJSON)
+}
+
+test_that("a command the server does not know gets an error reply, not silence", {
+  skip_if_not_installed("httpuv")
+  replies <- artic_replies(list(list(type = "WHOAMI", callbackID = "1")))
+  expect_length(replies, 1L)
+  expect_equal(replies[[1]]$callbackID, "1")
+  expect_equal(replies[[1]]$status$type, "ERROR")
+  expect_equal(replies[[1]]$status$message, "Unknown command")
+})
+
+test_that("a refused name is reported in `status`, where Artic reads it", {
+  skip_if_not_installed("httpuv")
+  replies <- artic_replies(list(list(type = "GETBUNDLE", name = "../x", session = "0000", callbackID = "2")))
+  expect_equal(replies[[1]]$status$type, "ERROR")
+  expect_match(replies[[1]]$status$message, "Invalid session")
+})
+
+test_that("option names that never changed do not warn as deprecated", {
+  expect_no_warning(reindeer:::.artic_args(list(port = 1L, host = "h", debug = TRUE), "annotate"))
+  expect_warning(reindeer:::.artic_args(list(autoOpenURL = ""), "annotate"),
+                 class = "reindeer_deprecated")
+})
