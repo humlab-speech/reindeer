@@ -125,8 +125,8 @@
     }
 
     sendError <- function(ws, errMsg, callbackID) {
-      status <- list(type = "ERROR", details = errMsg)
-      response <- list(callbackID = callbackID, status)
+      response <- list(callbackID = callbackID,
+                       status = list(type = "ERROR", message = errMsg))
       responseJSON <- jsonlite::toJSON(response, auto_unbox = TRUE, force = TRUE, pretty = TRUE)
       result <- ws$send(responseJSON)
     }
@@ -477,6 +477,9 @@
         result <- ws$send(responseJSON)
         ws$close()
         cli::cli_alert_info("reindeer websocket service closed by EMU-webApp")
+      } else {
+        # Answer, or the client waits for its request timeout (e.g. WHOAMI)
+        sendError(ws, "Unknown command", jr[["callbackID"]])
       }
     }
 

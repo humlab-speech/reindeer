@@ -1,5 +1,10 @@
 # reindeer (development version)
 
+- Fixed: the Artic server answers unknown commands (such as `WHOAMI`) with an
+  error instead of nothing, and its error replies carry `status`, where Artic
+  reads them.
+- Fixed: `annotate(port = )` and other options whose names never changed no
+  longer warn that they are deprecated.
 - New: `write_annotations(corpus, dir, format = "eaf")` archives bundles as EAF
   3.0 with every level, extra attributes and exact sample positions;
   `import_media(annotations = )` restores them exactly (items, ids, links,
