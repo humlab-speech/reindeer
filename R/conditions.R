@@ -101,12 +101,15 @@
 #' @noRd
 .eql_caret <- function(query_string, pos = NA_integer_,
                        label = "Input:") {
+  # The query is user text. Render it now, then escape the result: braces in
+  # a cli template are markup and would abort with an unclassed glue error.
+  shown <- gsub("\\}", "}}", gsub("\\{", "{{", cli::format_inline("{.code {query_string}}")))
   if (is.na(pos) || pos < 1L || pos > nchar(query_string) + 1L) {
-    return(c("i" = sprintf("%s {.code %s}", label, query_string)))
+    return(c("i" = sprintf("%s %s", label, shown)))
   }
   caret <- paste0(strrep(" ", pos - 1L), "^")
   c(
-    "i" = sprintf("%s {.code %s}", label, query_string),
+    "i" = sprintf("%s %s", label, shown),
     " " = sprintf("       %s", caret)
   )
 }

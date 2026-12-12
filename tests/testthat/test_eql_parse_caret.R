@@ -32,3 +32,13 @@ test_that("the caret helper handles out-of-range positions gracefully", {
   out <- reindeer:::.eql_caret("abc", pos = 99L)
   expect_length(out, 1L)  # falls back to label only
 })
+
+test_that("query text with braces or a trailing < is echoed, not interpreted", {
+  for (q in c("Num(W,S) {", "x {y}", "[A == }", "Start(W, S) <", "A == {{", "Word <")) {
+    cnd <- tryCatch(parse_eql_query(q), error = function(e) e)
+    if (inherits(cnd, "error")) {
+      expect_s3_class(cnd, "reindeer_query_error")
+      expect_match(paste(cnd$body, collapse = "\n"), q, fixed = TRUE, info = q)
+    }
+  }
+})
