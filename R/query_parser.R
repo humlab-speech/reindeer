@@ -180,12 +180,32 @@ parse_simple_query <- function(query_string) {
     ))
   }
 
+  # emuR rejects labels that carry an operator or an unterminated quote
+  # instead of searching for them literally (and returning no rows).
+  if (matches[5] == "" && matches[6] == "") {
+    op_pos <- regexpr("==|=~|!~|!=|=", query_string)
+    if (startsWith(value, "'") && nchar(gsub("[^']", "", value)) %% 2L == 1L) {
+      .query_abort(c("Missing closing single quote.",
+                     .eql_caret(query_string, pos = op_pos, label = "Query:")))
+    }
+    if (operator %in% c("==", "=", "!=") &&
+        (grepl("(==|!=|=~|!~)", value) || grepl("\\s(&|\\^|->|\\|)$", value))) {
+      .query_abort(c("Label contains an operator.",
+                     "i" = "Quote it, as in {.code {level} == 'a == b'}.",
+                     .eql_caret(query_string, pos = op_pos, label = "Query:")))
+    }
+  }
+
   # Check for label alternatives (pipe-separated): m | n | p
   # Only for unquoted == and != values (not regex); quoted values are
   # literal labels, as in emuR: `Phonetic == 'p|t'` matches the label "p|t".
   alternatives <- NULL
   if (operator %in% c("==", "=", "!=") && matches[7] != "" && grepl("\\|", value)) {
     alternatives <- trimws(strsplit(value, "\\|")[[1]])
+    if (any(!nzchar(alternatives))) {
+      .query_abort(c("Label alternatives cannot be empty.",
+                     .eql_caret(query_string, pos = 1L, label = "Query:")))
+    }
     # Each alternative may be quoted: 'm'|'n'
     alternatives <- sub("^(['\"])(.*)\\1$", "\\2", alternatives)
     value <- alternatives[1]  # Keep first as primary

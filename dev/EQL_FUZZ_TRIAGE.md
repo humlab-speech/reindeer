@@ -19,3 +19,19 @@ quirk is listed here and not "fixed".
 - `Num(Word, Text)`: `Text` is an attribute of `Word`, not a level. emuR
   aborts; reindeer resolves the attribute to its level and returns rows.
   Kept deliberately (attribute-to-level resolution is documented).
+
+## Syntax divergences from emuR (found by the T1 probes, 2026-12-12)
+
+Fixed (reindeer now aborts like emuR): unterminated quote, unquoted label
+containing `==`/`!=`/`=~`/`!~` or ending in a dangling operator, empty label
+alternative (`== |t`). Pinned in `test_eql_strictness.R`.
+
+Deliberate differences, kept:
+
+- `[A == a | B == b]` (disjunction of terms): emuR has no such operator;
+  reindeer extension.
+- `Phonetic == ''`: emuR returns 0 rows, reindeer aborts (empty value).
+- `Phonetic == "t"`: emuR searches for the literal `"t"` (0 rows), reindeer
+  aborts and asks for single quotes.
+- `Phonetic == t|` (trailing `|`): emuR returns the `t` rows, reindeer aborts
+  ("operator is missing an operand").
