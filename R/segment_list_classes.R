@@ -116,7 +116,7 @@ segment_list <- S7::new_class(
     }
 
     S7::new_object(
-      .parent = data,
+      data,
       db_uuid = as.character(db_uuid),
       db_path = as.character(db_path),
       dsp_function = as.character(dsp_function),

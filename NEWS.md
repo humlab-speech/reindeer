@@ -1,5 +1,7 @@
 # reindeer (development version)
 
+- Fixed: building a `segment_list` or `bundle_list` failed with S7 1.0, which
+  renamed the first argument of `new_object()`.
 - Fixed: the Artic server answers unknown commands (such as `WHOAMI`) with an
   error instead of nothing, and its error replies carry `status`, where Artic
   reads them.
