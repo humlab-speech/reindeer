@@ -1,6 +1,7 @@
 # Tests for Praat TextGrid round-trip.
 
 skip_if_no_emuR()
+skip_if_not_installed("pladdrr")
 
 make_segs <- function() {
   ae <- create_shared_ae_corpus()

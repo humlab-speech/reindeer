@@ -55,6 +55,7 @@ jobs:
           dependencies: '"hard"'
           extra-packages: |
             any::rcmdcheck
+            any::remotes
             any::testthat
             any::withr
             any::emuR
@@ -65,6 +66,7 @@ jobs:
             any::knitr
             any::rmarkdown
             github::humlab-speech/superassp
+            github::humlab-speech/pladdrr
           needs: check
 
       - name: Pin S7 to the minimum supported version
