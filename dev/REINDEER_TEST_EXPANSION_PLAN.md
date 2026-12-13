@@ -164,3 +164,8 @@ commit with the golden case first.
    Alternative: build it in `helper-corpus.R` at test time.
 2. Weekly emuR-regenerating CI job: OK to add `emuR` to that job only?
 3. Raise the CI floor now to lock gains, or after each WP lands?
+
+## Findings to decide
+
+- `data(DSPP)` does not reproduce from `data-raw/default_parameters.xlsx` via `dspp_metadataParameters_dt(recompute = TRUE)`: same columns and Age x Gender grid, but values differ by a few Hz (e.g. `maxF` 466 vs 460). Either the shipped table came from another xlsx or the processing changed. Decide which is the reference, then regenerate or document. `test_dspp_table.R` asserts structure only.
+- `dplyr::bind_rows(segs, segs)` still errors (skip `WP5.1` in `test_provenance_safety.R`); WP5.1 was marked done in the 3.2 plan.
