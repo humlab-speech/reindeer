@@ -45,7 +45,7 @@ jobs:
           # dplyr is the one Suggests the ungated chunks require, so both
           # are installed on top of the hard dependencies to publish the
           # vignettes with real DSP output.
-          extra-packages: any::pkgdown, any::knitr, any::rmarkdown, any::dplyr, any::ggplot2, any::openxlsx, github::humlab-speech/superassp, github::humlab-speech/pladdrr, local::.
+          extra-packages: any::pkgdown, any::knitr, any::rmarkdown, any::dplyr, any::ggplot2, any::openxlsx, github::humlab-speech/superassp, github::humlab-speech/pladdrr@v5.2.0, local::.
           needs: website
           dependencies: '"hard"'
 
