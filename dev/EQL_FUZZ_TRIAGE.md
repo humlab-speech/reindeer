@@ -35,3 +35,9 @@ Deliberate differences, kept:
   aborts and asks for single quotes.
 - `Phonetic == t|` (trailing `|`): emuR returns the `t` rows, reindeer aborts
   ("operator is missing an operand").
+
+- Row order of `Level == a|b`: emuR groups the rows by alternative, in query
+  order (`C|F` gives all C, then all F; `F|C` the reverse) when there are two
+  alternatives, and returns position order with three or more. That is an
+  SQLite query-plan artefact, not a contract; reindeer always returns position
+  order. The parity helper compares such queries as sets of rows.

@@ -38,6 +38,13 @@ create_shared_syn_corpus <- function() {
   reindeer::corpus(.syn_cache$path, verbose = FALSE)
 }
 
+# emuR returns `Level == a|b` rows grouped by alternative, in query order, for
+# two alternatives and in position order for three or more: an SQLite plan
+# artefact (dev/EQL_FUZZ_TRIAGE.md). Such queries are compared as sets of rows.
+eql_order_free <- function(eql) {
+  grepl("(==|!=|=) *[^ '\\]]+\\|", eql, perl = TRUE)
+}
+
 # Character vector of mismatching columns ("rows" = row-count mismatch,
 # "error" = reindeer errored); character(0) means parity.
 eql_parity_problems <- function(corp, eql, tol = 1e-9, set = "queries") {
@@ -47,6 +54,10 @@ eql_parity_problems <- function(corp, eql, tol = 1e-9, set = "queries") {
   if (is.null(got)) return("error")
   if (nrow(got) != nrow(exp)) return("rows")
   if (nrow(exp) == 0) return(character())
+  if (eql_order_free(eql)) {
+    srt <- function(x) x[order(x$session, x$bundle, x$start_item_id, x$end_item_id, x$labels), , drop = FALSE]
+    got <- srt(got); exp <- srt(exp)
+  }
   bad <- character()
   for (col in c("session", "bundle", "labels")) {
     if (!identical(as.character(got[[col]]), as.character(exp[[col]]))) bad <- c(bad, col)
