@@ -137,7 +137,8 @@ boundaries, cache invalidation on `.cache_schema` bump and file stamp change,
 |---|---|
 | T1 | done (`test/eql-grammar`, merged): grammar tables, error ledger, round trip; 3 parser bugs fixed |
 | T2 | done 2026-12-13: 1,198 golden cases (ae 699, synthetic 499, was 80); synthetic corpus built at test time (`helper-synthetic.R`); weekly emuR drift job (`eql-golden.yaml`). Found and fixed: nested sequences dropped their right operand, sequences of events had no start/end, `Num()` matched childless parents, `Start/End/Medial` used per-path ranks instead of emuR's position range. Documented emuR quirks: `a|b` row order, duplicate rows from M:N ranges, dominance through a common ancestor. Open: extend `tools/fuzz-eql.R` (disjunction, Medial, Num operators, attribute levels) |
-| T3-T7 | open |
+| T3 | done 2026-12-13: `query()` input forms and error paths, `scout()` argument validation (fix), scout/move_to edge options, hierarchy path finding, `expect_valid_segment_list()` invariants, Collate guard. Lazy/`collect` behaviour was already covered by `test_lazy_*.R`. Not done: `lines 524-528` of `query_executor.R` not re-measured; coverage re-run deferred to T7 |
+| T4-T7 | open |
 
 ## Order and effort
 
