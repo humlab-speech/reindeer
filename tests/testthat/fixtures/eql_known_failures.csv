@@ -1,6 +1,1 @@
 "set","q","wp"
-"queries","[Intermediate == L- ^ #Phoneme == @]","T2.6 projection"
-"queries","[Intermediate == L- ^ #Syllable == W]","T2.6 projection"
-"queries","[Intonational == L% ^ #Phoneme == @]","T2.6 projection"
-"queries","[Intonational == L% ^ #Phonetic == @]","T2.6 projection"
-"queries","[Intonational == L% ^ #Syllable == W]","T2.6 projection"

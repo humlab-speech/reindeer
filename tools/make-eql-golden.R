@@ -140,7 +140,15 @@ ok <- function(res) res[vapply(res, function(x) !is.null(x$rows), TRUE)]
 report <- function(nm, res) cat(sprintf("%s: %d ok, %d emuR-error of %d\n", nm,
   length(ok(res)), length(res) - length(ok(res)), length(res)))
 
+# emuR quirks, dropped from the fixture (reasons: dev/EQL_FUZZ_TRIAGE.md).
+# Projecting a dominated level through a common ancestor: Syllable 111 of
+# msajc010 hangs under a Foot only, yet emuR returns it for
+# `Intermediate ^ #Syllable` (up to Intonational, down through Foot).
+emur_quirks <- c("[Intermediate == L- ^ #Phoneme == @]", "[Intermediate == L- ^ #Syllable == W]",
+                 "[Intonational == L% ^ #Phoneme == @]", "[Intonational == L% ^ #Phonetic == @]",
+                 "[Intonational == L% ^ #Syllable == W]")
 res <- run_emur(ae, c(queries, gen_cases(ae)))
+res <- res[!names(res) %in% emur_quirks]
 syn_res <- run_emur(syn, gen_cases(syn))
 report("ae", res); report("syn", syn_res)
 # emuR errors are not golden cases; list them so a human can triage them.

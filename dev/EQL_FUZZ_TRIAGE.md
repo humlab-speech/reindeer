@@ -47,3 +47,12 @@ Deliberate differences, kept:
   (`End(Phoneme, Phonetic) == 1` gives 223 rows for 218 distinct). reindeer
   returns each item once; the parity helper drops exact duplicates from the
   golden rows of these queries.
+
+- `[A == a ^ #B == b]` where `B` is a descendant of `A`'s level on one path
+  only: emuR also returns `B` items that are reachable from `A` solely by
+  going up to a common ancestor and down another branch. In `ae`, Syllable 111
+  of msajc010 hangs under a Foot and has no Word, yet
+  `[Intermediate == L- ^ #Syllable == W]` returns it. reindeer returns only
+  items that `A` really dominates. Five generated cases show it
+  (`Intermediate`/`Intonational` ^ `#Phoneme|Syllable|Phonetic`); they are
+  dropped from the golden file in `tools/make-eql-golden.R` (`emur_quirks`).
