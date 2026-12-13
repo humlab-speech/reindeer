@@ -13,14 +13,35 @@
 #   * The fixture records the emuR version it was made with; regenerate (and
 #     review the diff) when emuR is upgraded.
 
-eql_golden <- function() {
-  readRDS(testthat::test_path("fixtures", "eql_golden.rds"))$queries
+# `set` = "queries" (the ae demo corpus) or "syn" (the synthetic corpus that
+# helper-synthetic.R builds at test time).
+eql_golden <- function(set = "queries") {
+  readRDS(testthat::test_path("fixtures", "eql_golden.rds"))[[set]]
+}
+
+eql_golden_syn_digest <- function() {
+  readRDS(testthat::test_path("fixtures", "eql_golden.rds"))$syn_digest
+}
+
+# Digest of the synthetic corpus's JSON, as tools/make-eql-golden.R records it.
+syn_corpus_digest <- function(path) {
+  f <- sort(list.files(path, "(_annot|_DBconfig)\\.json$", recursive = TRUE, full.names = TRUE))
+  digest::digest(paste(unname(tools::md5sum(f)), collapse = ""))
+}
+
+.syn_cache <- new.env()
+create_shared_syn_corpus <- function() {
+  if (is.null(.syn_cache$path) || !dir.exists(.syn_cache$path)) {
+    d <- tempfile("reindeer_syn_"); dir.create(d)
+    .syn_cache$path <- make_synthetic_emudb(d)
+  }
+  reindeer::corpus(.syn_cache$path, verbose = FALSE)
 }
 
 # Character vector of mismatching columns ("rows" = row-count mismatch,
 # "error" = reindeer errored); character(0) means parity.
-eql_parity_problems <- function(corp, eql, tol = 1e-9) {
-  exp <- eql_golden()[[eql]]$rows
+eql_parity_problems <- function(corp, eql, tol = 1e-9, set = "queries") {
+  exp <- eql_golden(set)[[eql]]$rows
   got <- tryCatch(as.data.frame(reindeer::collect(reindeer::query(corp, eql))),
                   error = function(e) NULL)
   if (is.null(got)) return("error")
@@ -40,6 +61,6 @@ eql_parity_problems <- function(corp, eql, tol = 1e-9) {
   bad
 }
 
-expect_eql_parity <- function(corp, eql, tol = 1e-9) {
-  testthat::expect_identical(eql_parity_problems(corp, eql, tol), character(), info = eql)
+expect_eql_parity <- function(corp, eql, tol = 1e-9, set = "queries") {
+  testthat::expect_identical(eql_parity_problems(corp, eql, tol, set), character(), info = eql)
 }
