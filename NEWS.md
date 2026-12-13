@@ -1,5 +1,8 @@
 # reindeer (development version)
 
+- Fixed: `scout()` validates `steps_forward`, `count_from` and `capture` up front.
+  `count_from = "MID"` and `capture = 0` were silently accepted; a non-numeric
+  `steps_forward` gave a base R error.
 - Fixed: `Start()`, `End()` and `Medial()` follow emuR: the children of a
   parent form a range of positions over every downward path, so far-apart
   levels (`Start(Utterance, Phoneme)`) and many-to-many links agree with
