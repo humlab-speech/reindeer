@@ -63,6 +63,22 @@ scout <- S7::new_generic("scout", ".segments", fun = function(.segments,
   S7::S7_dispatch()
 })
 
+#' Validate scout() arguments before any work is done
+#' @noRd
+.check_scout_args <- function(steps_forward, count_from, capture) {
+  whole <- function(x) is.numeric(x) && length(x) == 1L && !is.na(x) && x == round(x)
+  if (!whole(steps_forward)) {
+    cli::cli_abort("{.arg steps_forward} must be a single whole number.")
+  }
+  if (!is.character(count_from) || length(count_from) != 1L || !count_from %in% c("START", "END")) {
+    cli::cli_abort("{.arg count_from} must be {.val START} or {.val END}.")
+  }
+  if (!whole(capture) || capture < 1) {
+    cli::cli_abort("{.arg capture} must be a whole number >= 1.")
+  }
+  invisible(TRUE)
+}
+
 #' Scout method for segment_list (eager data.table path)
 #' @rdname scout
 #' @usage NULL
@@ -80,6 +96,7 @@ S7::method(scout, segment_list) <- function(.segments,
   if (missing(steps_forward)) {
     cli::cli_abort("{.arg steps_forward} is required")
   }
+  .check_scout_args(steps_forward, count_from, capture)
   scout_dt(.segments,
            steps_forward = steps_forward,
            count_from = count_from,
@@ -115,6 +132,7 @@ S7::method(scout, lazy_segment_list) <- function(.segments,
   if (missing(steps_forward)) {
     cli::cli_abort("{.arg steps_forward} is required")
   }
+  .check_scout_args(steps_forward, count_from, capture)
   if (collect) {
     return(scout(collect(.segments),
                  steps_forward = steps_forward,

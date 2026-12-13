@@ -339,6 +339,88 @@ parse_function_query <- function(query_string) {
   )
 }
 
+# A sequence operand may itself be a sequence (`[[A -> B] -> C]`). Operands are
+# then spans of adjacent items, not single items: SQL for the span set of
+# `node`, with columns db_uuid, session, bundle, start_id, end_id, start_seq,
+# end_seq, s0, s1 (sample start/end), p0, p1 (event points), sample_rate,
+# label. Also returns the level and the displayed attribute of the first item.
+.sequence_spans_sql <- function(db_path, node, con) {
+  if (identical(node$type, "sequence")) {
+    l <- .sequence_spans_sql(db_path, node$left, con)
+    r <- .sequence_spans_sql(db_path, node$right, con)
+    if (is.null(l) || is.null(r)) return(NULL)
+    if (l$level != r$level) {
+      .query_abort("Sequence queries require both sides to be from the same level")
+    }
+    sql <- paste0(
+      "SELECT ls.db_uuid, ls.session, ls.bundle, ls.start_id, rs.end_id,
+              ls.start_seq, rs.end_seq, ls.s0, rs.s1, ls.p0, rs.p1, ls.sample_rate,
+              ls.label || '->' || rs.label AS label
+       FROM (", l$sql, ") ls INNER JOIN (", r$sql, ") rs
+         ON ls.db_uuid = rs.db_uuid AND ls.session = rs.session
+        AND ls.bundle = rs.bundle AND rs.start_seq = ls.end_seq + 1")
+    return(list(sql = sql, params = c(l$params, r$params), level = l$level,
+                attribute = l$attribute))
+  }
+  raw <- extract_level_from_query(node)
+  res <- .resolve_level_attribute(con, raw, raw)
+  level <- res$level
+  attr <- res$attribute
+  if (identical(node$type, "simple")) {
+    cond <- extract_condition_from_query(node)
+    if (!is.null(node$attribute)) attr <- node$attribute
+    where <- list(sql = cond$sql, params = cond$params)
+    from <- "FROM items i INNER JOIN labels l ON i.db_uuid = l.db_uuid
+         AND i.session = l.session AND i.bundle = l.bundle AND i.item_id = l.item_id"
+  } else {
+    pre <- .subquery_match(db_path, node, con)
+    if (is.null(pre)) return(NULL)
+    level <- pre$level$level
+    attr <- pre$level$attribute
+    where <- list(sql = pre$sql, params = pre$params)
+    from <- "FROM items i"
+  }
+  sql <- paste0(
+    "SELECT DISTINCT i.db_uuid, i.session, i.bundle, i.item_id AS start_id,
+            i.item_id AS end_id, i.seq_idx AS start_seq, i.seq_idx AS end_seq,
+            i.sample_start AS s0, i.sample_start + i.sample_dur AS s1,
+            i.sample_point AS p0, i.sample_point AS p1, i.sample_rate,
+            la.label AS label
+     ", from, "
+     INNER JOIN labels la ON i.db_uuid = la.db_uuid AND i.session = la.session
+       AND i.bundle = la.bundle AND i.item_id = la.item_id AND la.name = ?
+     WHERE i.level = ? AND ", where$sql)
+  list(sql = sql, params = c(list(attr, level), where$params), level = level,
+       attribute = attr)
+}
+
+# A sequence with no `#` projection anywhere returns whole spans.
+.sequence_returns_spans <- function(node) {
+  any_proj <- function(n) {
+    isTRUE(n$projection) || (identical(n$type, "sequence") && (any_proj(n$left) || any_proj(n$right)))
+  }
+  identical(node$type, "sequence") && !any_proj(node)
+}
+
+build_nested_sequence_sql_impl <- function(db_path, parsed_query, con) {
+  spans <- .sequence_spans_sql(db_path, parsed_query, con)
+  if (is.null(spans)) return(NULL)
+  # The executor strips a trailing ORDER BY (compound operators reject it), so
+  # the order is pinned inside a subquery; LIMIT -1 keeps SQLite from dropping it.
+  sql <- paste0(
+    "SELECT * FROM (SELECT sp.db_uuid, sp.session, sp.bundle,
+            sp.start_id AS item_id, sp.end_id AS end_item_id,
+            ? AS level, li.type AS type,
+            sp.start_seq AS seq_idx, sp.end_seq AS end_seq_idx, sp.sample_rate,
+            sp.p0 AS sample_point, sp.s0 AS sample_start,
+            sp.s1 - sp.s0 AS sample_dur, sp.label AS label, ? AS attribute
+     FROM (", spans$sql, ") sp
+     INNER JOIN items li ON sp.db_uuid = li.db_uuid AND sp.session = li.session
+       AND sp.bundle = li.bundle AND sp.start_id = li.item_id
+     ORDER BY sp.session, sp.bundle, sp.start_seq LIMIT -1)")
+  list(sql = sql, params = c(list(spans$level, spans$attribute), spans$params))
+}
+
 # Build SQL for a sequence query. Returns list(sql, params) ready for
 # DBI::dbGetQuery, or NULL if a non-simple sub-query was pre-executed and
 # returned no rows (caller should treat as empty result).
@@ -349,6 +431,9 @@ parse_function_query <- function(query_string) {
 # remains a single SQL statement that the lazy path can defer to collect().
 # @keywords internal
 build_sequence_query_sql_impl <- function(db_path, parsed_query, result_level = NULL, con) {
+  if (.sequence_returns_spans(parsed_query)) {
+    return(build_nested_sequence_sql_impl(db_path, parsed_query, con))
+  }
   left_query <- parsed_query$left
   right_query <- parsed_query$right
 
@@ -443,97 +528,10 @@ build_sequence_query_sql_impl <- function(db_path, parsed_query, result_level = 
   left_w <- build_match_where(left_level, left_cond, left_preexec)
   right_w <- build_match_where(right_level, right_cond, right_preexec)
 
-  # Check if we return both elements or just one
-  return_both <- (is.null(left_query$projection) || !left_query$projection) &&
-                  (is.null(right_query$projection) || !right_query$projection)
-
   # Collect all params in order as we build the SQL
   all_params <- list()
 
-  if (return_both) {
-    left_attr <- if (!is.null(left_query$attribute)) left_query$attribute else left_attr_default
-    right_attr <- if (!is.null(right_query$attribute)) right_query$attribute else right_attr_default
-
-    # Build left_matches CTE
-    left_cte_sql <- if (left_needs_label_join) {
-      paste0("SELECT DISTINCT i.db_uuid, i.session, i.bundle, i.item_id, i.seq_idx,
-              i.sample_start, i.sample_dur, i.sample_rate
-       FROM items i
-       INNER JOIN labels l ON i.db_uuid = l.db_uuid
-         AND i.session = l.session AND i.bundle = l.bundle AND i.item_id = l.item_id
-       WHERE ", left_w$sql)
-    } else {
-      paste0("SELECT DISTINCT i.db_uuid, i.session, i.bundle, i.item_id, i.seq_idx,
-              i.sample_start, i.sample_dur, i.sample_rate
-       FROM items i
-       WHERE ", left_w$sql)
-    }
-    all_params <- c(all_params, left_w$params)
-
-    # Build right_matches CTE
-    right_cte_sql <- if (right_needs_label_join) {
-      paste0("SELECT DISTINCT i.db_uuid, i.session, i.bundle, i.item_id, i.seq_idx,
-              i.sample_start, i.sample_dur, i.sample_rate
-       FROM items i
-       INNER JOIN labels l ON i.db_uuid = l.db_uuid
-         AND i.session = l.session AND i.bundle = l.bundle AND i.item_id = l.item_id
-       WHERE ", right_w$sql)
-    } else {
-      paste0("SELECT DISTINCT i.db_uuid, i.session, i.bundle, i.item_id, i.seq_idx,
-              i.sample_start, i.sample_dur, i.sample_rate
-       FROM items i
-       WHERE ", right_w$sql)
-    }
-    all_params <- c(all_params, right_w$params)
-
-    # level, left_attr, right_attr are structural (from parser), parameterize them too
-    sql <- paste0("
-      WITH left_matches AS (", left_cte_sql, "),
-      right_matches AS (", right_cte_sql, "),
-      sequence_pairs AS (
-        SELECT
-          lm.db_uuid, lm.session, lm.bundle,
-          lm.item_id as left_id, rm.item_id as right_id,
-          lm.seq_idx as left_seq, rm.seq_idx as right_seq,
-          lm.sample_start as start_sample,
-          rm.sample_start + rm.sample_dur as end_sample,
-          lm.sample_rate
-        FROM left_matches lm
-        INNER JOIN right_matches rm ON lm.db_uuid = rm.db_uuid
-          AND lm.session = rm.session
-          AND lm.bundle = rm.bundle
-          AND rm.seq_idx = lm.seq_idx + 1
-      )
-      SELECT DISTINCT
-        sp.db_uuid, sp.session, sp.bundle,
-        sp.left_id as item_id,
-        sp.right_id as end_item_id,
-        ? as level, li.type as type,
-        sp.left_seq as seq_idx,
-        sp.right_seq as end_seq_idx,
-        sp.sample_rate,
-        NULL as sample_point, sp.start_sample as sample_start,
-        sp.end_sample - sp.start_sample as sample_dur,
-        ll.label || '->' || rl.label as label,
-        ll.name as attribute
-      FROM sequence_pairs sp
-      INNER JOIN items li ON sp.db_uuid = li.db_uuid
-        AND sp.session = li.session
-        AND sp.bundle = li.bundle
-        AND sp.left_id = li.item_id
-      INNER JOIN labels ll ON sp.db_uuid = ll.db_uuid
-        AND sp.session = ll.session
-        AND sp.bundle = ll.bundle
-        AND sp.left_id = ll.item_id
-        AND ll.name = ?
-      INNER JOIN labels rl ON sp.db_uuid = rl.db_uuid
-        AND sp.session = rl.session
-        AND sp.bundle = rl.bundle
-        AND sp.right_id = rl.item_id
-        AND rl.name = ?
-      ORDER BY sp.session, sp.bundle, sp.left_seq")
-    all_params <- c(all_params, list(left_level, left_attr, right_attr))
-  } else {
+  {
     # Use result_side (not level equality) to determine which side's attribute to display,
     # since both sides may resolve to the same level (e.g., "Word") but with different attributes
     result_attr <- if (result_side == "left") {
@@ -1017,13 +1015,19 @@ build_recursive_dominance_chain <- function(path_info) {
 # `c`). Intermediate levels come from the DBconfig link definitions, so
 # Start(Syllable, Phonetic) works through Phoneme. `hier` is get_hierarchy_info().
 # @keywords internal
+.assert_dominates <- function(hier, parent_level, child_level) {
+  path_info <- if (is.null(hier)) NULL else find_dominance_path(hier, parent_level, child_level)
+  if (!is.null(path_info) && length(path_info$path) >= 2L && !all(path_info$directions == "down")) {
+    .query_abort("{.val {parent_level}} does not dominate {.val {child_level}}.")
+  }
+  invisible(TRUE)
+}
+
 .hier_from_clause <- function(parent_level, child_level, hier, kind = "INNER",
                               child_cond = "") {
   path_info <- if (is.null(hier)) NULL else find_dominance_path(hier, parent_level, child_level)
   path <- if (is.null(path_info) || length(path_info$path) < 2L) c(parent_level, child_level) else path_info$path
-  if (!is.null(path_info) && length(path_info$path) >= 2L && !all(path_info$directions == "down")) {
-    .query_abort("{.val {parent_level}} does not dominate {.val {child_level}}.")
-  }
+  .assert_dominates(hier, parent_level, child_level)
   for (lvl in path) {
     if (grepl("[^A-Za-z0-9_]", lvl)) .query_abort("Invalid level name in hierarchy path: {.val {lvl}}")
   }
@@ -1050,18 +1054,18 @@ build_recursive_dominance_chain <- function(path_info) {
 # Build SQL for a position function (Start / End / Medial). Returns
 # list(sql, params) so the same builder is shared by the eager and lazy
 # execution paths.
+#
+# emuR semantics (query_databaseEqlFUNCQ): for each `parent_level` item the
+# reachable `child_level` items (any downward path) span the seq_idx range
+# [lo, hi], and every `child_level` item inside that range is classified:
+#   Start 1: seq = lo         Start 0: lo < seq <= hi
+#   End   1: seq = hi         End   0: lo <= seq < hi
+#   Medial 1: lo < seq < hi   Medial 0: seq = lo or seq = hi
+# Items in the range count even if they are not themselves reachable.
 # @keywords internal
 build_position_function_sql <- function(func_name, parent_level, child_level,
                                         operator, value, position = NULL, hier = NULL) {
-  if (func_name == "Medial" && !is.null(position)) {
-    position_condition <- sprintf("child_rank = %d", position)
-  } else {
-    position_condition <- switch(func_name,
-      "Start" = "child_rank = 1",
-      "End" = "child_rank = max_rank",
-      "Medial" = "child_rank > 1 AND child_rank < max_rank"
-    )
-  }
+  if (!is.null(hier)) .assert_dominates(hier, parent_level, child_level)
 
   include_position <- switch(operator,
     "==" = value == 1,
@@ -1069,44 +1073,63 @@ build_position_function_sql <- function(func_name, parent_level, child_level,
     "!=" = value != 1,
     .query_abort("Invalid operator for position function: {.val {operator}}")
   )
-  if (!include_position) {
-    position_condition <- sprintf("NOT (%s)", position_condition)
+  position_condition <- if (func_name == "Medial" && !is.null(position)) {
+    # Medial(a, b, n): the n-th item of the range (not an emuR feature).
+    cond <- sprintf("c2.seq_idx = r.lo + %d", as.integer(position) - 1L)
+    if (include_position) cond else sprintf("NOT (%s)", cond)
+  } else {
+    switch(func_name,
+      "Start" = if (include_position) "c2.seq_idx = r.lo" else "c2.seq_idx > r.lo AND c2.seq_idx <= r.hi",
+      "End" = if (include_position) "c2.seq_idx = r.hi" else "c2.seq_idx >= r.lo AND c2.seq_idx < r.hi",
+      "Medial" = if (include_position) "c2.seq_idx > r.lo AND c2.seq_idx < r.hi"
+                 else "(c2.seq_idx = r.lo OR c2.seq_idx = r.hi)"
+    )
   }
 
   sql <- sprintf("
-    WITH child_positions AS (
-      SELECT
-        c.db_uuid, c.session, c.bundle, c.item_id,
-        c.level, c.type, c.seq_idx, c.sample_rate,
-        c.sample_point, c.sample_start, c.sample_dur,
-        ROW_NUMBER() OVER (
-          PARTITION BY p.db_uuid, p.session, p.bundle, p.item_id
-          ORDER BY c.seq_idx
-        ) as child_rank,
-        COUNT(*) OVER (PARTITION BY p.db_uuid, p.session, p.bundle, p.item_id) as max_rank
-      %s
-      WHERE p.level = ? AND c.level = ?
+    WITH RECURSIVE reach(db_uuid, session, bundle, pid, cid) AS (
+      SELECT p.db_uuid, p.session, p.bundle, p.item_id, k.to_id
+      FROM items p
+      INNER JOIN links k ON p.db_uuid = k.db_uuid AND p.session = k.session
+        AND p.bundle = k.bundle AND p.item_id = k.from_id
+      WHERE p.level = ?
+      UNION
+      SELECT r.db_uuid, r.session, r.bundle, r.pid, k.to_id
+      FROM reach r
+      INNER JOIN links k ON r.db_uuid = k.db_uuid AND r.session = k.session
+        AND r.bundle = k.bundle AND r.cid = k.from_id
+    ),
+    spans AS (
+      SELECT r.db_uuid, r.session, r.bundle, r.pid,
+             MIN(c.seq_idx) AS lo, MAX(c.seq_idx) AS hi
+      FROM reach r
+      INNER JOIN items c ON r.db_uuid = c.db_uuid AND r.session = c.session
+        AND r.bundle = c.bundle AND r.cid = c.item_id
+      WHERE c.level = ?
+      GROUP BY r.db_uuid, r.session, r.bundle, r.pid
     )
     SELECT DISTINCT
-      cp.db_uuid, cp.session, cp.bundle, cp.item_id,
-      cp.level, cp.type, cp.seq_idx, cp.sample_rate,
-      cp.sample_point, cp.sample_start, cp.sample_dur,
+      c2.db_uuid, c2.session, c2.bundle, c2.item_id,
+      c2.level, c2.type, c2.seq_idx, c2.sample_rate,
+      c2.sample_point, c2.sample_start, c2.sample_dur,
       l.label, l.name as attribute
-    FROM child_positions cp
-    INNER JOIN labels l ON cp.db_uuid = l.db_uuid
-      AND cp.session = l.session
-      AND cp.bundle = l.bundle
-      AND cp.item_id = l.item_id
+    FROM spans r
+    INNER JOIN items c2 ON r.db_uuid = c2.db_uuid AND r.session = c2.session
+      AND r.bundle = c2.bundle AND c2.level = ?
+    INNER JOIN labels l ON c2.db_uuid = l.db_uuid
+      AND c2.session = l.session
+      AND c2.bundle = l.bundle
+      AND c2.item_id = l.item_id
       AND l.name = ?
     WHERE %s
-    ORDER BY cp.session, cp.bundle, cp.seq_idx",
-    .hier_from_clause(parent_level, child_level, hier), position_condition
-  )
-  list(sql = sql, params = list(parent_level, child_level, child_level))
+    ORDER BY c2.session, c2.bundle, c2.seq_idx", position_condition)
+  list(sql = sql, params = list(parent_level, child_level, child_level, child_level))
 }
 
 # Build SQL for a count function (Num). Returns list(sql, params).
 # @keywords internal
+# Like emuR, Num() only matches parents with at least one child: `== 0`, `< 1`
+# and `<= 1` never return childless parents.
 build_count_function_sql <- function(parent_level, child_level, operator, value, hier = NULL) {
   valid_operators <- c("=", "==", "!=", ">", "<", ">=", "<=")
   if (!operator %in% valid_operators) {
@@ -1138,7 +1161,7 @@ build_count_function_sql <- function(parent_level, child_level, operator, value,
       AND cc.bundle = l.bundle
       AND cc.item_id = l.item_id
       AND l.name = ?
-    WHERE cc.child_count %s ?
+    WHERE cc.child_count > 0 AND cc.child_count %s ?
     ORDER BY cc.session, cc.bundle, cc.seq_idx",
     .hier_from_clause(parent_level, child_level, hier, kind = "LEFT", child_cond = " AND c.level = ?"),
     sql_op

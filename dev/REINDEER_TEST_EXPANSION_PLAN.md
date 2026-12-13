@@ -131,6 +131,18 @@ boundaries, cache invalidation on `.cache_schema` bump and file stamp change,
 - `lintr` on `tests/` (config in `.lintr`).
 - Test-ledger test: fail if any `skip("WP...")` names a WP marked done.
 
+## Status
+
+| WP | State |
+|---|---|
+| T1 | done (`test/eql-grammar`, merged): grammar tables, error ledger, round trip; 3 parser bugs fixed |
+| T2 | done 2026-12-13: 1,198 golden cases (ae 699, synthetic 499, was 80); synthetic corpus built at test time (`helper-synthetic.R`); weekly emuR drift job (`eql-golden.yaml`). Found and fixed: nested sequences dropped their right operand, sequences of events had no start/end, `Num()` matched childless parents, `Start/End/Medial` used per-path ranks instead of emuR's position range. Documented emuR quirks: `a|b` row order, duplicate rows from M:N ranges, dominance through a common ancestor. Open: extend `tools/fuzz-eql.R` (disjunction, Medial, Num operators, attribute levels) |
+| T3 | done 2026-12-13: `query()` input forms and error paths, `scout()` argument validation (fix), scout/move_to edge options, hierarchy path finding, `expect_valid_segment_list()` invariants, Collate guard. Lazy/`collect` behaviour was already covered by `test_lazy_*.R`. Not done: `lines 524-528` of `query_executor.R` not re-measured; coverage re-run deferred to T7 |
+| T7 | partly done 2026-12-13: CI job with S7 0.2.2 (DESCRIPTION now `S7 (>= 0.2.2)`, was untested at 0.1.0), per-file coverage CSV artifact, skip-ledger test. Open: raise the coverage floor (needs a measured run on CI), lintr on tests, tagging slow files. Found: the `bind_rows` skip (`WP5.1`) is still real, WP5.1 was marked done wrongly |
+| T4 | done 2026-12-13: conditions, `segment_list` validator/constructor (S7 guard), DBconfig load/store, `.onLoad` registrations, session/bundle listing. Fixed: zero-row `db_uuid` NA, empty bundle listing columns. `corpus_methods.R` selection/lifecycle; JSON-vs-cache rebuild consistency for metadata and queries. T4 done |
+| T6 | partly done 2026-12-13: EAF archive round trip on the synthetic corpus (counts, times, hierarchy queries), DSPP table; the two files named dead are used (`dspp_metadataParameters_dt`, `.load_bundle_annot`), so nothing to delete. Server helper edges and TextGrid round trip (SEGMENT, EVENT, unlabelled items) on the synthetic corpus added. Open: live httpuv/websocket protocol tests (existing `test_annotate_review.R` covers session open/replace and unknown commands) |
+| T5 | partly done 2026-12-13: cache invalidation on file-stamp change and `.cache_schema` bump. Existing: trackdata parity for `fm`, `.at` parity, parallel band. Open: other registered tracks, `.use_metadata` with missing Age/Gender, 1 vs N workers equality. `.mode` window vs bundle equivalence dropped: they legitimately differ at segment edges |
+
 ## Order and effort
 
 | Step | WP | Effort | Gain |
@@ -153,3 +165,8 @@ commit with the golden case first.
    Alternative: build it in `helper-corpus.R` at test time.
 2. Weekly emuR-regenerating CI job: OK to add `emuR` to that job only?
 3. Raise the CI floor now to lock gains, or after each WP lands?
+
+## Findings to decide
+
+- `data(DSPP)` does not reproduce from `data-raw/default_parameters.xlsx` via `dspp_metadataParameters_dt(recompute = TRUE)`: same columns and Age x Gender grid, but values differ by a few Hz (e.g. `maxF` 466 vs 460). Either the shipped table came from another xlsx or the processing changed. Decide which is the reference, then regenerate or document. `test_dspp_table.R` asserts structure only.
+- `dplyr::bind_rows(segs, segs)` still errors (skip `WP5.1` in `test_provenance_safety.R`); WP5.1 was marked done in the 3.2 plan.

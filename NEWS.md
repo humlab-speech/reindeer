@@ -1,5 +1,25 @@
 # reindeer (development version)
 
+- Fixed: listing bundles of a database with no cache and no bundles returned a
+  tibble without columns; it now has `session` and `name`.
+- Fixed: a zero-row `segment_list` built from data with a `db_uuid` column got
+  `@db_uuid = NA`; it is now `""`.
+- Fixed: `scout()` validates `steps_forward`, `count_from` and `capture` up front.
+  `count_from = "MID"` and `capture = 0` were silently accepted; a non-numeric
+  `steps_forward` gave a base R error.
+- Fixed: `Start()`, `End()` and `Medial()` follow emuR: the children of a
+  parent form a range of positions over every downward path, so far-apart
+  levels (`Start(Utterance, Phoneme)`) and many-to-many links agree with
+  `emuR::query()`.
+- Fixed: `[[A -> B] -> C]` (a sequence as an operand of a sequence) returned the
+  two-item sequence and dropped `C`; sequences of events now carry start and
+  end like emuR.
+- Changed: `Num(parent, child)` only matches parents with at least one child,
+  as in emuR (`Num(Syllable, Tone) == 0` and `<= 1` no longer return childless
+  syllables).
+- Fixed: an unterminated quote, an unquoted label containing an operator and
+  an empty label alternative are syntax errors, as in emuR, instead of
+  silently returning no rows.
 - Fixed: building a `segment_list` or `bundle_list` failed with S7 1.0, which
   renamed the first argument of `new_object()`.
 - Fixed: the Artic server answers unknown commands (such as `WHOAMI`) with an

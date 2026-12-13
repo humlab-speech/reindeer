@@ -35,3 +35,24 @@ Deliberate differences, kept:
   aborts and asks for single quotes.
 - `Phonetic == t|` (trailing `|`): emuR returns the `t` rows, reindeer aborts
   ("operator is missing an operand").
+
+- Row order of `Level == a|b`: emuR groups the rows by alternative, in query
+  order (`C|F` gives all C, then all F; `F|C` the reverse) when there are two
+  alternatives, and returns position order with three or more. That is an
+  SQLite query-plan artefact, not a contract; reindeer always returns position
+  order. The parity helper compares such queries as sets of rows.
+
+- `Start/End/Medial(A, B) == 0|1` with many-to-many links: emuR lists a `B`
+  item once for every `A` range it falls in, so it can return duplicate rows
+  (`End(Phoneme, Phonetic) == 1` gives 223 rows for 218 distinct). reindeer
+  returns each item once; the parity helper drops exact duplicates from the
+  golden rows of these queries.
+
+- `[A == a ^ #B == b]` where `B` is a descendant of `A`'s level on one path
+  only: emuR also returns `B` items that are reachable from `A` solely by
+  going up to a common ancestor and down another branch. In `ae`, Syllable 111
+  of msajc010 hangs under a Foot and has no Word, yet
+  `[Intermediate == L- ^ #Syllable == W]` returns it. reindeer returns only
+  items that `A` really dominates. Five generated cases show it
+  (`Intermediate`/`Intonational` ^ `#Phoneme|Syllable|Phonetic`); they are
+  dropped from the golden file in `tools/make-eql-golden.R` (`emur_quirks`).

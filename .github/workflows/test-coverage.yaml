@@ -50,11 +50,22 @@ jobs:
             install_path = file.path(normalizePath(Sys.getenv("RUNNER_TEMP"), winslash = "/"), "package")
           )
           covr::codecov(coverage = cov, quiet = FALSE)
+          per_file <- covr::tally_coverage(cov, by = "line")
+          per_file <- aggregate(value ~ filename, per_file, function(v) round(100 * mean(v > 0), 1))
+          write.csv(per_file[order(per_file$value), ], "coverage-by-file.csv", row.names = FALSE)
           # Floor = baseline 71.2 % (2026-10-11) minus 2 points.
           pct <- covr::percent_coverage(cov)
           cat(sprintf("coverage: %.1f %%\n", pct))
           if (pct < 69) stop(sprintf("coverage %.1f %% is below the 69 %% floor", pct))
         shell: Rscript {0}
+
+      - name: Upload per-file coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-by-file
+          path: coverage-by-file.csv
+          if-no-files-found: ignore
 
       - name: Show testthat output
         if: always()

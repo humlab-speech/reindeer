@@ -13,19 +13,54 @@
 #   * The fixture records the emuR version it was made with; regenerate (and
 #     review the diff) when emuR is upgraded.
 
-eql_golden <- function() {
-  readRDS(testthat::test_path("fixtures", "eql_golden.rds"))$queries
+# `set` = "queries" (the ae demo corpus) or "syn" (the synthetic corpus that
+# helper-synthetic.R builds at test time).
+eql_golden <- function(set = "queries") {
+  readRDS(testthat::test_path("fixtures", "eql_golden.rds"))[[set]]
+}
+
+eql_golden_syn_digest <- function() {
+  readRDS(testthat::test_path("fixtures", "eql_golden.rds"))$syn_digest
+}
+
+# Digest of the synthetic corpus's JSON, as tools/make-eql-golden.R records it.
+syn_corpus_digest <- function(path) {
+  f <- sort(list.files(path, "(_annot|_DBconfig)\\.json$", recursive = TRUE, full.names = TRUE))
+  digest::digest(paste(unname(tools::md5sum(f)), collapse = ""))
+}
+
+.syn_cache <- new.env()
+create_shared_syn_corpus <- function() {
+  if (is.null(.syn_cache$path) || !dir.exists(.syn_cache$path)) {
+    d <- tempfile("reindeer_syn_"); dir.create(d)
+    .syn_cache$path <- make_synthetic_emudb(d)
+  }
+  reindeer::corpus(.syn_cache$path, verbose = FALSE)
+}
+
+# emuR returns `Level == a|b` rows grouped by alternative, in query order, for
+# two alternatives and in position order for three or more: an SQLite plan
+# artefact (dev/EQL_FUZZ_TRIAGE.md). Such queries are compared as sets of rows.
+eql_order_free <- function(eql) {
+  grepl("(==|!=|=) *[^ '\\]]+\\|", eql, perl = TRUE)
 }
 
 # Character vector of mismatching columns ("rows" = row-count mismatch,
 # "error" = reindeer errored); character(0) means parity.
-eql_parity_problems <- function(corp, eql, tol = 1e-9) {
-  exp <- eql_golden()[[eql]]$rows
+eql_parity_problems <- function(corp, eql, tol = 1e-9, set = "queries") {
+  exp <- eql_golden(set)[[eql]]$rows
   got <- tryCatch(as.data.frame(reindeer::collect(reindeer::query(corp, eql))),
                   error = function(e) NULL)
   if (is.null(got)) return("error")
+  if (nrow(exp) == 0 && nrow(got) == 0) return(character())
+  # emuR lists a level2 item once per parent range it falls in (a duplicate
+  # row for M:N links); reindeer lists it once (dev/EQL_FUZZ_TRIAGE.md).
+  if (grepl("(Start|End|Medial)\\(", eql)) exp <- exp[!duplicated(exp), , drop = FALSE]
   if (nrow(got) != nrow(exp)) return("rows")
-  if (nrow(exp) == 0) return(character())
+  if (eql_order_free(eql)) {
+    srt <- function(x) x[order(x$session, x$bundle, x$start_item_id, x$end_item_id, x$labels), , drop = FALSE]
+    got <- srt(got); exp <- srt(exp)
+  }
   bad <- character()
   for (col in c("session", "bundle", "labels")) {
     if (!identical(as.character(got[[col]]), as.character(exp[[col]]))) bad <- c(bad, col)
@@ -40,6 +75,6 @@ eql_parity_problems <- function(corp, eql, tol = 1e-9) {
   bad
 }
 
-expect_eql_parity <- function(corp, eql, tol = 1e-9) {
-  testthat::expect_identical(eql_parity_problems(corp, eql, tol), character(), info = eql)
+expect_eql_parity <- function(corp, eql, tol = 1e-9, set = "queries") {
+  testthat::expect_identical(eql_parity_problems(corp, eql, tol, set), character(), info = eql)
 }
