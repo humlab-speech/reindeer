@@ -1,5 +1,14 @@
 # reindeer (development version)
 
+- Fixed: `[[A -> B] -> C]` (a sequence as an operand of a sequence) returned the
+  two-item sequence and dropped `C`; sequences of events now carry start and
+  end like emuR.
+- Changed: `Num(parent, child)` only matches parents with at least one child,
+  as in emuR (`Num(Syllable, Tone) == 0` and `<= 1` no longer return childless
+  syllables).
+- Fixed: an unterminated quote, an unquoted label containing an operator and
+  an empty label alternative are syntax errors, as in emuR, instead of
+  silently returning no rows.
 - Fixed: building a `segment_list` or `bundle_list` failed with S7 1.0, which
   renamed the first argument of `new_object()`.
 - Fixed: the Artic server answers unknown commands (such as `WHOAMI`) with an

@@ -1105,6 +1105,8 @@ build_position_function_sql <- function(func_name, parent_level, child_level,
 
 # Build SQL for a count function (Num). Returns list(sql, params).
 # @keywords internal
+# Like emuR, Num() only matches parents with at least one child: `== 0`, `< 1`
+# and `<= 1` never return childless parents.
 build_count_function_sql <- function(parent_level, child_level, operator, value, hier = NULL) {
   valid_operators <- c("=", "==", "!=", ">", "<", ">=", "<=")
   if (!operator %in% valid_operators) {
@@ -1136,7 +1138,7 @@ build_count_function_sql <- function(parent_level, child_level, operator, value,
       AND cc.bundle = l.bundle
       AND cc.item_id = l.item_id
       AND l.name = ?
-    WHERE cc.child_count %s ?
+    WHERE cc.child_count > 0 AND cc.child_count %s ?
     ORDER BY cc.session, cc.bundle, cc.seq_idx",
     .hier_from_clause(parent_level, child_level, hier, kind = "LEFT", child_cond = " AND c.level = ?"),
     sql_op
