@@ -83,3 +83,33 @@ test_that("changing speaker metadata invalidates only the affected rows", {
   expect_false(identical(unique(after$probe[affected]),
                          unique(first$probe[affected])))
 })
+
+test_that("touching the media file invalidates its cached rows (file stamp)", {
+  fx <- cache_fixture()
+  segs_n <- fx$segs[seq_len(30L), ]
+  dsp <- probe_dsp(5)
+  quantify(segs_n, dsp, .use_cache = TRUE, .verbose = FALSE)
+  warm <- quantify(segs_n, dsp, .use_cache = TRUE, .verbose = FALSE)
+  expect_true(all(warm$.cache_status == "hit"))
+
+  b <- segs_n$bundle[1]
+  wav <- list.files(fx$corp@basePath, paste0("^", b, "\\.wav$"), recursive = TRUE, full.names = TRUE)[1]
+  Sys.setFileTime(wav, Sys.time() + 3600)
+  after <- quantify(segs_n, dsp, .use_cache = TRUE, .verbose = FALSE)
+  expect_true(all(after$.cache_status[after$bundle == b] == "miss"))
+  expect_true(all(after$.cache_status[after$bundle != b] == "hit"))
+})
+
+test_that("bumping .cache_schema invalidates every cached row", {
+  fx <- cache_fixture()
+  segs_n <- fx$segs[seq_len(30L), ]
+  dsp <- probe_dsp(6)
+  quantify(segs_n, dsp, .use_cache = TRUE, .verbose = FALSE)
+  ns <- asNamespace("reindeer")
+  old <- get(".cache_schema", ns)
+  unlockBinding(".cache_schema", ns)
+  assign(".cache_schema", old + 1L, ns)
+  on.exit({ assign(".cache_schema", old, ns); lockBinding(".cache_schema", ns) }, add = TRUE)
+  after <- quantify(segs_n, dsp, .use_cache = TRUE, .verbose = FALSE)
+  expect_true(all(after$.cache_status == "miss"))
+})

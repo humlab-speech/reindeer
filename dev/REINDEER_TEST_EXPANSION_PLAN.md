@@ -141,7 +141,7 @@ boundaries, cache invalidation on `.cache_schema` bump and file stamp change,
 | T7 | partly done 2026-12-13: CI job with S7 0.2.2 (DESCRIPTION now `S7 (>= 0.2.2)`, was untested at 0.1.0), per-file coverage CSV artifact, skip-ledger test. Open: raise the coverage floor (needs a measured run on CI), lintr on tests, tagging slow files. Found: the `bind_rows` skip (`WP5.1`) is still real, WP5.1 was marked done wrongly |
 | T4 | done 2026-12-13: conditions, `segment_list` validator/constructor (S7 guard), DBconfig load/store, `.onLoad` registrations, session/bundle listing. Fixed: zero-row `db_uuid` NA, empty bundle listing columns. `corpus_methods.R` selection/lifecycle; JSON-vs-cache rebuild consistency for metadata and queries. T4 done |
 | T6 | partly done 2026-12-13: EAF archive round trip on the synthetic corpus (counts, times, hierarchy queries), DSPP table; the two files named dead are used (`dspp_metadataParameters_dt`, `.load_bundle_annot`), so nothing to delete. Server helper edges and TextGrid round trip (SEGMENT, EVENT, unlabelled items) on the synthetic corpus added. Open: live httpuv/websocket protocol tests (existing `test_annotate_review.R` covers session open/replace and unknown commands) |
-| T5 | open |
+| T5 | partly done 2026-12-13: cache invalidation on file-stamp change and `.cache_schema` bump. Existing: trackdata parity for `fm`, `.at` parity, parallel band. Open: other registered tracks, `.use_metadata` with missing Age/Gender, 1 vs N workers equality. `.mode` window vs bundle equivalence dropped: they legitimately differ at segment edges |
 
 ## Order and effort
 
