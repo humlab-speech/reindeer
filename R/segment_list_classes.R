@@ -107,7 +107,7 @@ segment_list <- S7::new_class(
       }
     }
 
-    if (is.null(db_uuid) || length(db_uuid) == 0) {
+    if (is.null(db_uuid) || length(db_uuid) == 0 || is.na(db_uuid[1])) {
       db_uuid <- ""
     }
 

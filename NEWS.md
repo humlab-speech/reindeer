@@ -1,5 +1,7 @@
 # reindeer (development version)
 
+- Fixed: a zero-row `segment_list` built from data with a `db_uuid` column got
+  `@db_uuid = NA`; it is now `""`.
 - Fixed: `scout()` validates `steps_forward`, `count_from` and `capture` up front.
   `count_from = "MID"` and `capture = 0` were silently accepted; a non-numeric
   `steps_forward` gave a base R error.
