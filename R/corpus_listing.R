@@ -124,7 +124,9 @@
       )
     }
   }
-  tibble::as_tibble(do.call(rbind, result_collector))
+  out <- do.call(rbind, result_collector)
+  if (is.null(out)) return(tibble::tibble(session = character(), name = character()))
+  tibble::as_tibble(out)
 }
 
 #' List perspectives from DBconfig

@@ -1,5 +1,7 @@
 # reindeer (development version)
 
+- Fixed: listing bundles of a database with no cache and no bundles returned a
+  tibble without columns; it now has `session` and `name`.
 - Fixed: a zero-row `segment_list` built from data with a `db_uuid` column got
   `@db_uuid = NA`; it is now `""`.
 - Fixed: `scout()` validates `steps_forward`, `count_from` and `capture` up front.
