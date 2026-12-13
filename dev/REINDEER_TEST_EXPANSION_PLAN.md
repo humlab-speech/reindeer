@@ -140,7 +140,8 @@ boundaries, cache invalidation on `.cache_schema` bump and file stamp change,
 | T3 | done 2026-12-13: `query()` input forms and error paths, `scout()` argument validation (fix), scout/move_to edge options, hierarchy path finding, `expect_valid_segment_list()` invariants, Collate guard. Lazy/`collect` behaviour was already covered by `test_lazy_*.R`. Not done: `lines 524-528` of `query_executor.R` not re-measured; coverage re-run deferred to T7 |
 | T7 | partly done 2026-12-13: CI job with S7 0.2.2 (DESCRIPTION now `S7 (>= 0.2.2)`, was untested at 0.1.0), per-file coverage CSV artifact, skip-ledger test. Open: raise the coverage floor (needs a measured run on CI), lintr on tests, tagging slow files. Found: the `bind_rows` skip (`WP5.1`) is still real, WP5.1 was marked done wrongly |
 | T4 | done 2026-12-13: conditions, `segment_list` validator/constructor (S7 guard), DBconfig load/store, `.onLoad` registrations, session/bundle listing. Fixed: zero-row `db_uuid` NA, empty bundle listing columns. `corpus_methods.R` selection/lifecycle; JSON-vs-cache rebuild consistency for metadata and queries. T4 done |
-| T5-T6 | open |
+| T6 | partly done 2026-12-13: EAF archive round trip on the synthetic corpus (counts, times, hierarchy queries), DSPP table; the two files named dead are used (`dspp_metadataParameters_dt`, `.load_bundle_annot`), so nothing to delete. Open: `reindeer_serve.R`/`artic_*.R` httpuv tests, TextGrid round trip |
+| T5 | open |
 
 ## Order and effort
 
