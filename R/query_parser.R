@@ -339,6 +339,88 @@ parse_function_query <- function(query_string) {
   )
 }
 
+# A sequence operand may itself be a sequence (`[[A -> B] -> C]`). Operands are
+# then spans of adjacent items, not single items: SQL for the span set of
+# `node`, with columns db_uuid, session, bundle, start_id, end_id, start_seq,
+# end_seq, s0, s1 (sample start/end), p0, p1 (event points), sample_rate,
+# label. Also returns the level and the displayed attribute of the first item.
+.sequence_spans_sql <- function(db_path, node, con) {
+  if (identical(node$type, "sequence")) {
+    l <- .sequence_spans_sql(db_path, node$left, con)
+    r <- .sequence_spans_sql(db_path, node$right, con)
+    if (is.null(l) || is.null(r)) return(NULL)
+    if (l$level != r$level) {
+      .query_abort("Sequence queries require both sides to be from the same level")
+    }
+    sql <- paste0(
+      "SELECT ls.db_uuid, ls.session, ls.bundle, ls.start_id, rs.end_id,
+              ls.start_seq, rs.end_seq, ls.s0, rs.s1, ls.p0, rs.p1, ls.sample_rate,
+              ls.label || '->' || rs.label AS label
+       FROM (", l$sql, ") ls INNER JOIN (", r$sql, ") rs
+         ON ls.db_uuid = rs.db_uuid AND ls.session = rs.session
+        AND ls.bundle = rs.bundle AND rs.start_seq = ls.end_seq + 1")
+    return(list(sql = sql, params = c(l$params, r$params), level = l$level,
+                attribute = l$attribute))
+  }
+  raw <- extract_level_from_query(node)
+  res <- .resolve_level_attribute(con, raw, raw)
+  level <- res$level
+  attr <- res$attribute
+  if (identical(node$type, "simple")) {
+    cond <- extract_condition_from_query(node)
+    if (!is.null(node$attribute)) attr <- node$attribute
+    where <- list(sql = cond$sql, params = cond$params)
+    from <- "FROM items i INNER JOIN labels l ON i.db_uuid = l.db_uuid
+         AND i.session = l.session AND i.bundle = l.bundle AND i.item_id = l.item_id"
+  } else {
+    pre <- .subquery_match(db_path, node, con)
+    if (is.null(pre)) return(NULL)
+    level <- pre$level$level
+    attr <- pre$level$attribute
+    where <- list(sql = pre$sql, params = pre$params)
+    from <- "FROM items i"
+  }
+  sql <- paste0(
+    "SELECT DISTINCT i.db_uuid, i.session, i.bundle, i.item_id AS start_id,
+            i.item_id AS end_id, i.seq_idx AS start_seq, i.seq_idx AS end_seq,
+            i.sample_start AS s0, i.sample_start + i.sample_dur AS s1,
+            i.sample_point AS p0, i.sample_point AS p1, i.sample_rate,
+            la.label AS label
+     ", from, "
+     INNER JOIN labels la ON i.db_uuid = la.db_uuid AND i.session = la.session
+       AND i.bundle = la.bundle AND i.item_id = la.item_id AND la.name = ?
+     WHERE i.level = ? AND ", where$sql)
+  list(sql = sql, params = c(list(attr, level), where$params), level = level,
+       attribute = attr)
+}
+
+# A sequence with no `#` projection anywhere returns whole spans.
+.sequence_returns_spans <- function(node) {
+  any_proj <- function(n) {
+    isTRUE(n$projection) || (identical(n$type, "sequence") && (any_proj(n$left) || any_proj(n$right)))
+  }
+  identical(node$type, "sequence") && !any_proj(node)
+}
+
+build_nested_sequence_sql_impl <- function(db_path, parsed_query, con) {
+  spans <- .sequence_spans_sql(db_path, parsed_query, con)
+  if (is.null(spans)) return(NULL)
+  # The executor strips a trailing ORDER BY (compound operators reject it), so
+  # the order is pinned inside a subquery; LIMIT -1 keeps SQLite from dropping it.
+  sql <- paste0(
+    "SELECT * FROM (SELECT sp.db_uuid, sp.session, sp.bundle,
+            sp.start_id AS item_id, sp.end_id AS end_item_id,
+            ? AS level, li.type AS type,
+            sp.start_seq AS seq_idx, sp.end_seq AS end_seq_idx, sp.sample_rate,
+            sp.p0 AS sample_point, sp.s0 AS sample_start,
+            sp.s1 - sp.s0 AS sample_dur, sp.label AS label, ? AS attribute
+     FROM (", spans$sql, ") sp
+     INNER JOIN items li ON sp.db_uuid = li.db_uuid AND sp.session = li.session
+       AND sp.bundle = li.bundle AND sp.start_id = li.item_id
+     ORDER BY sp.session, sp.bundle, sp.start_seq LIMIT -1)")
+  list(sql = sql, params = c(list(spans$level, spans$attribute), spans$params))
+}
+
 # Build SQL for a sequence query. Returns list(sql, params) ready for
 # DBI::dbGetQuery, or NULL if a non-simple sub-query was pre-executed and
 # returned no rows (caller should treat as empty result).
@@ -349,6 +431,9 @@ parse_function_query <- function(query_string) {
 # remains a single SQL statement that the lazy path can defer to collect().
 # @keywords internal
 build_sequence_query_sql_impl <- function(db_path, parsed_query, result_level = NULL, con) {
+  if (.sequence_returns_spans(parsed_query)) {
+    return(build_nested_sequence_sql_impl(db_path, parsed_query, con))
+  }
   left_query <- parsed_query$left
   right_query <- parsed_query$right
 
@@ -443,97 +528,10 @@ build_sequence_query_sql_impl <- function(db_path, parsed_query, result_level = 
   left_w <- build_match_where(left_level, left_cond, left_preexec)
   right_w <- build_match_where(right_level, right_cond, right_preexec)
 
-  # Check if we return both elements or just one
-  return_both <- (is.null(left_query$projection) || !left_query$projection) &&
-                  (is.null(right_query$projection) || !right_query$projection)
-
   # Collect all params in order as we build the SQL
   all_params <- list()
 
-  if (return_both) {
-    left_attr <- if (!is.null(left_query$attribute)) left_query$attribute else left_attr_default
-    right_attr <- if (!is.null(right_query$attribute)) right_query$attribute else right_attr_default
-
-    # Build left_matches CTE
-    left_cte_sql <- if (left_needs_label_join) {
-      paste0("SELECT DISTINCT i.db_uuid, i.session, i.bundle, i.item_id, i.seq_idx,
-              i.sample_start, i.sample_dur, i.sample_rate
-       FROM items i
-       INNER JOIN labels l ON i.db_uuid = l.db_uuid
-         AND i.session = l.session AND i.bundle = l.bundle AND i.item_id = l.item_id
-       WHERE ", left_w$sql)
-    } else {
-      paste0("SELECT DISTINCT i.db_uuid, i.session, i.bundle, i.item_id, i.seq_idx,
-              i.sample_start, i.sample_dur, i.sample_rate
-       FROM items i
-       WHERE ", left_w$sql)
-    }
-    all_params <- c(all_params, left_w$params)
-
-    # Build right_matches CTE
-    right_cte_sql <- if (right_needs_label_join) {
-      paste0("SELECT DISTINCT i.db_uuid, i.session, i.bundle, i.item_id, i.seq_idx,
-              i.sample_start, i.sample_dur, i.sample_rate
-       FROM items i
-       INNER JOIN labels l ON i.db_uuid = l.db_uuid
-         AND i.session = l.session AND i.bundle = l.bundle AND i.item_id = l.item_id
-       WHERE ", right_w$sql)
-    } else {
-      paste0("SELECT DISTINCT i.db_uuid, i.session, i.bundle, i.item_id, i.seq_idx,
-              i.sample_start, i.sample_dur, i.sample_rate
-       FROM items i
-       WHERE ", right_w$sql)
-    }
-    all_params <- c(all_params, right_w$params)
-
-    # level, left_attr, right_attr are structural (from parser), parameterize them too
-    sql <- paste0("
-      WITH left_matches AS (", left_cte_sql, "),
-      right_matches AS (", right_cte_sql, "),
-      sequence_pairs AS (
-        SELECT
-          lm.db_uuid, lm.session, lm.bundle,
-          lm.item_id as left_id, rm.item_id as right_id,
-          lm.seq_idx as left_seq, rm.seq_idx as right_seq,
-          lm.sample_start as start_sample,
-          rm.sample_start + rm.sample_dur as end_sample,
-          lm.sample_rate
-        FROM left_matches lm
-        INNER JOIN right_matches rm ON lm.db_uuid = rm.db_uuid
-          AND lm.session = rm.session
-          AND lm.bundle = rm.bundle
-          AND rm.seq_idx = lm.seq_idx + 1
-      )
-      SELECT DISTINCT
-        sp.db_uuid, sp.session, sp.bundle,
-        sp.left_id as item_id,
-        sp.right_id as end_item_id,
-        ? as level, li.type as type,
-        sp.left_seq as seq_idx,
-        sp.right_seq as end_seq_idx,
-        sp.sample_rate,
-        NULL as sample_point, sp.start_sample as sample_start,
-        sp.end_sample - sp.start_sample as sample_dur,
-        ll.label || '->' || rl.label as label,
-        ll.name as attribute
-      FROM sequence_pairs sp
-      INNER JOIN items li ON sp.db_uuid = li.db_uuid
-        AND sp.session = li.session
-        AND sp.bundle = li.bundle
-        AND sp.left_id = li.item_id
-      INNER JOIN labels ll ON sp.db_uuid = ll.db_uuid
-        AND sp.session = ll.session
-        AND sp.bundle = ll.bundle
-        AND sp.left_id = ll.item_id
-        AND ll.name = ?
-      INNER JOIN labels rl ON sp.db_uuid = rl.db_uuid
-        AND sp.session = rl.session
-        AND sp.bundle = rl.bundle
-        AND sp.right_id = rl.item_id
-        AND rl.name = ?
-      ORDER BY sp.session, sp.bundle, sp.left_seq")
-    all_params <- c(all_params, list(left_level, left_attr, right_attr))
-  } else {
+  {
     # Use result_side (not level equality) to determine which side's attribute to display,
     # since both sides may resolve to the same level (e.g., "Word") but with different attributes
     result_attr <- if (result_side == "left") {
