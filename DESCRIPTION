@@ -23,7 +23,7 @@ BugReports: https://github.com/humlab-speech/reindeer/issues
 Encoding: UTF-8
 LazyData: true
 Imports:
-    S7 (>= 0.1.0),
+    S7 (>= 0.2.2),
     digest,
     jsonlite,
     jsonvalidate,

@@ -15,7 +15,7 @@ jobs:
   R-CMD-check:
     runs-on: ${{ matrix.config.os }}
 
-    name: ${{ matrix.config.os }} (${{ matrix.config.r }})
+    name: ${{ matrix.config.os }} (${{ matrix.config.r }}${{ matrix.config.s7 && format(', S7 {0}', matrix.config.s7) || '' }})
 
     strategy:
       fail-fast: false
@@ -26,6 +26,9 @@ jobs:
           - {os: ubuntu-latest,   r: 'devel', http-user-agent: 'release'}
           - {os: ubuntu-latest,   r: 'release'}
           - {os: ubuntu-latest,   r: 'oldrel-1'}
+          # Lowest supported S7: S7 1.0 renamed new_object(.parent) to _parent,
+          # which only the latest-S7 jobs would never have shown.
+          - {os: ubuntu-latest,   r: 'release', s7: '0.2.2'}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -63,6 +66,10 @@ jobs:
             any::rmarkdown
             github::humlab-speech/superassp
           needs: check
+
+      - name: Pin S7 to the minimum supported version
+        if: matrix.config.s7
+        run: Rscript -e 'remotes::install_version("S7", "${{ matrix.config.s7 }}", upgrade = "never")'
 
       - uses: r-lib/actions/check-r-package@v2
         with:
