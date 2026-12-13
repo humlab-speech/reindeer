@@ -41,3 +41,9 @@ Deliberate differences, kept:
   alternatives, and returns position order with three or more. That is an
   SQLite query-plan artefact, not a contract; reindeer always returns position
   order. The parity helper compares such queries as sets of rows.
+
+- `Start/End/Medial(A, B) == 0|1` with many-to-many links: emuR lists a `B`
+  item once for every `A` range it falls in, so it can return duplicate rows
+  (`End(Phoneme, Phonetic) == 1` gives 223 rows for 218 distinct). reindeer
+  returns each item once; the parity helper drops exact duplicates from the
+  golden rows of these queries.

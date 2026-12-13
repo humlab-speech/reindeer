@@ -52,8 +52,11 @@ eql_parity_problems <- function(corp, eql, tol = 1e-9, set = "queries") {
   got <- tryCatch(as.data.frame(reindeer::collect(reindeer::query(corp, eql))),
                   error = function(e) NULL)
   if (is.null(got)) return("error")
+  if (nrow(exp) == 0 && nrow(got) == 0) return(character())
+  # emuR lists a level2 item once per parent range it falls in (a duplicate
+  # row for M:N links); reindeer lists it once (dev/EQL_FUZZ_TRIAGE.md).
+  if (grepl("(Start|End|Medial)\\(", eql)) exp <- exp[!duplicated(exp), , drop = FALSE]
   if (nrow(got) != nrow(exp)) return("rows")
-  if (nrow(exp) == 0) return(character())
   if (eql_order_free(eql)) {
     srt <- function(x) x[order(x$session, x$bundle, x$start_item_id, x$end_item_id, x$labels), , drop = FALSE]
     got <- srt(got); exp <- srt(exp)

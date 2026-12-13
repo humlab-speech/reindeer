@@ -1015,13 +1015,19 @@ build_recursive_dominance_chain <- function(path_info) {
 # `c`). Intermediate levels come from the DBconfig link definitions, so
 # Start(Syllable, Phonetic) works through Phoneme. `hier` is get_hierarchy_info().
 # @keywords internal
+.assert_dominates <- function(hier, parent_level, child_level) {
+  path_info <- if (is.null(hier)) NULL else find_dominance_path(hier, parent_level, child_level)
+  if (!is.null(path_info) && length(path_info$path) >= 2L && !all(path_info$directions == "down")) {
+    .query_abort("{.val {parent_level}} does not dominate {.val {child_level}}.")
+  }
+  invisible(TRUE)
+}
+
 .hier_from_clause <- function(parent_level, child_level, hier, kind = "INNER",
                               child_cond = "") {
   path_info <- if (is.null(hier)) NULL else find_dominance_path(hier, parent_level, child_level)
   path <- if (is.null(path_info) || length(path_info$path) < 2L) c(parent_level, child_level) else path_info$path
-  if (!is.null(path_info) && length(path_info$path) >= 2L && !all(path_info$directions == "down")) {
-    .query_abort("{.val {parent_level}} does not dominate {.val {child_level}}.")
-  }
+  .assert_dominates(hier, parent_level, child_level)
   for (lvl in path) {
     if (grepl("[^A-Za-z0-9_]", lvl)) .query_abort("Invalid level name in hierarchy path: {.val {lvl}}")
   }
@@ -1048,18 +1054,18 @@ build_recursive_dominance_chain <- function(path_info) {
 # Build SQL for a position function (Start / End / Medial). Returns
 # list(sql, params) so the same builder is shared by the eager and lazy
 # execution paths.
+#
+# emuR semantics (query_databaseEqlFUNCQ): for each `parent_level` item the
+# reachable `child_level` items (any downward path) span the seq_idx range
+# [lo, hi], and every `child_level` item inside that range is classified:
+#   Start 1: seq = lo         Start 0: lo < seq <= hi
+#   End   1: seq = hi         End   0: lo <= seq < hi
+#   Medial 1: lo < seq < hi   Medial 0: seq = lo or seq = hi
+# Items in the range count even if they are not themselves reachable.
 # @keywords internal
 build_position_function_sql <- function(func_name, parent_level, child_level,
                                         operator, value, position = NULL, hier = NULL) {
-  if (func_name == "Medial" && !is.null(position)) {
-    position_condition <- sprintf("child_rank = %d", position)
-  } else {
-    position_condition <- switch(func_name,
-      "Start" = "child_rank = 1",
-      "End" = "child_rank = max_rank",
-      "Medial" = "child_rank > 1 AND child_rank < max_rank"
-    )
-  }
+  if (!is.null(hier)) .assert_dominates(hier, parent_level, child_level)
 
   include_position <- switch(operator,
     "==" = value == 1,
@@ -1067,40 +1073,57 @@ build_position_function_sql <- function(func_name, parent_level, child_level,
     "!=" = value != 1,
     .query_abort("Invalid operator for position function: {.val {operator}}")
   )
-  if (!include_position) {
-    position_condition <- sprintf("NOT (%s)", position_condition)
+  position_condition <- if (func_name == "Medial" && !is.null(position)) {
+    # Medial(a, b, n): the n-th item of the range (not an emuR feature).
+    cond <- sprintf("c2.seq_idx = r.lo + %d", as.integer(position) - 1L)
+    if (include_position) cond else sprintf("NOT (%s)", cond)
+  } else {
+    switch(func_name,
+      "Start" = if (include_position) "c2.seq_idx = r.lo" else "c2.seq_idx > r.lo AND c2.seq_idx <= r.hi",
+      "End" = if (include_position) "c2.seq_idx = r.hi" else "c2.seq_idx >= r.lo AND c2.seq_idx < r.hi",
+      "Medial" = if (include_position) "c2.seq_idx > r.lo AND c2.seq_idx < r.hi"
+                 else "(c2.seq_idx = r.lo OR c2.seq_idx = r.hi)"
+    )
   }
 
   sql <- sprintf("
-    WITH child_positions AS (
-      SELECT
-        c.db_uuid, c.session, c.bundle, c.item_id,
-        c.level, c.type, c.seq_idx, c.sample_rate,
-        c.sample_point, c.sample_start, c.sample_dur,
-        ROW_NUMBER() OVER (
-          PARTITION BY p.db_uuid, p.session, p.bundle, p.item_id
-          ORDER BY c.seq_idx
-        ) as child_rank,
-        COUNT(*) OVER (PARTITION BY p.db_uuid, p.session, p.bundle, p.item_id) as max_rank
-      %s
-      WHERE p.level = ? AND c.level = ?
+    WITH RECURSIVE reach(db_uuid, session, bundle, pid, cid) AS (
+      SELECT p.db_uuid, p.session, p.bundle, p.item_id, k.to_id
+      FROM items p
+      INNER JOIN links k ON p.db_uuid = k.db_uuid AND p.session = k.session
+        AND p.bundle = k.bundle AND p.item_id = k.from_id
+      WHERE p.level = ?
+      UNION
+      SELECT r.db_uuid, r.session, r.bundle, r.pid, k.to_id
+      FROM reach r
+      INNER JOIN links k ON r.db_uuid = k.db_uuid AND r.session = k.session
+        AND r.bundle = k.bundle AND r.cid = k.from_id
+    ),
+    spans AS (
+      SELECT r.db_uuid, r.session, r.bundle, r.pid,
+             MIN(c.seq_idx) AS lo, MAX(c.seq_idx) AS hi
+      FROM reach r
+      INNER JOIN items c ON r.db_uuid = c.db_uuid AND r.session = c.session
+        AND r.bundle = c.bundle AND r.cid = c.item_id
+      WHERE c.level = ?
+      GROUP BY r.db_uuid, r.session, r.bundle, r.pid
     )
     SELECT DISTINCT
-      cp.db_uuid, cp.session, cp.bundle, cp.item_id,
-      cp.level, cp.type, cp.seq_idx, cp.sample_rate,
-      cp.sample_point, cp.sample_start, cp.sample_dur,
+      c2.db_uuid, c2.session, c2.bundle, c2.item_id,
+      c2.level, c2.type, c2.seq_idx, c2.sample_rate,
+      c2.sample_point, c2.sample_start, c2.sample_dur,
       l.label, l.name as attribute
-    FROM child_positions cp
-    INNER JOIN labels l ON cp.db_uuid = l.db_uuid
-      AND cp.session = l.session
-      AND cp.bundle = l.bundle
-      AND cp.item_id = l.item_id
+    FROM spans r
+    INNER JOIN items c2 ON r.db_uuid = c2.db_uuid AND r.session = c2.session
+      AND r.bundle = c2.bundle AND c2.level = ?
+    INNER JOIN labels l ON c2.db_uuid = l.db_uuid
+      AND c2.session = l.session
+      AND c2.bundle = l.bundle
+      AND c2.item_id = l.item_id
       AND l.name = ?
     WHERE %s
-    ORDER BY cp.session, cp.bundle, cp.seq_idx",
-    .hier_from_clause(parent_level, child_level, hier), position_condition
-  )
-  list(sql = sql, params = list(parent_level, child_level, child_level))
+    ORDER BY c2.session, c2.bundle, c2.seq_idx", position_condition)
+  list(sql = sql, params = list(parent_level, child_level, child_level, child_level))
 }
 
 # Build SQL for a count function (Num). Returns list(sql, params).

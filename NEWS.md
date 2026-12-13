@@ -1,5 +1,9 @@
 # reindeer (development version)
 
+- Fixed: `Start()`, `End()` and `Medial()` follow emuR: the children of a
+  parent form a range of positions over every downward path, so far-apart
+  levels (`Start(Utterance, Phoneme)`) and many-to-many links agree with
+  `emuR::query()`.
 - Fixed: `[[A -> B] -> C]` (a sequence as an operand of a sequence) returned the
   two-item sequence and dropped `C`; sequences of events now carry start and
   end like emuR.
