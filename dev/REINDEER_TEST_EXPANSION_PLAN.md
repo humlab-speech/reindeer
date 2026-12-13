@@ -139,7 +139,8 @@ boundaries, cache invalidation on `.cache_schema` bump and file stamp change,
 | T2 | done 2026-12-13: 1,198 golden cases (ae 699, synthetic 499, was 80); synthetic corpus built at test time (`helper-synthetic.R`); weekly emuR drift job (`eql-golden.yaml`). Found and fixed: nested sequences dropped their right operand, sequences of events had no start/end, `Num()` matched childless parents, `Start/End/Medial` used per-path ranks instead of emuR's position range. Documented emuR quirks: `a|b` row order, duplicate rows from M:N ranges, dominance through a common ancestor. Open: extend `tools/fuzz-eql.R` (disjunction, Medial, Num operators, attribute levels) |
 | T3 | done 2026-12-13: `query()` input forms and error paths, `scout()` argument validation (fix), scout/move_to edge options, hierarchy path finding, `expect_valid_segment_list()` invariants, Collate guard. Lazy/`collect` behaviour was already covered by `test_lazy_*.R`. Not done: `lines 524-528` of `query_executor.R` not re-measured; coverage re-run deferred to T7 |
 | T7 | partly done 2026-12-13: CI job with S7 0.2.2 (DESCRIPTION now `S7 (>= 0.2.2)`, was untested at 0.1.0), per-file coverage CSV artifact, skip-ledger test. Open: raise the coverage floor (needs a measured run on CI), lintr on tests, tagging slow files. Found: the `bind_rows` skip (`WP5.1`) is still real, WP5.1 was marked done wrongly |
-| T4-T6 | open |
+| T4 | partly done 2026-12-13: conditions, `segment_list` validator/constructor (S7 guard), DBconfig load/store, `.onLoad` registrations, session/bundle listing. Fixed: zero-row `db_uuid` NA, empty bundle listing columns. Open: `corpus_methods.R`, JSON-vs-cache property test |
+| T5-T6 | open |
 
 ## Order and effort
 
