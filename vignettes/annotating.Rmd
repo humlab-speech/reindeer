@@ -34,6 +34,14 @@ Patterns are regular expressions. Change the address with `port =`, `host =`,
 WebSocket traffic. Stop the server by closing the tab or with
 `httpuv::stopAllServers()`.
 
+## Who can connect
+
+The address that `annotate()` opens, and prints, holds a key. The server refuses
+connections without it, so a web page you happen to have open cannot read or
+change your recordings. Keep the address to yourself. If you reach the server
+under another address (a tunnel, a development build of Artic), add it with
+`options(reindeer.serve_origins = "http://localhost:9000")`; see `?annotate`.
+
 ## Review a query result
 
 Pass a segment list to `annotate()` and Artic opens it as a

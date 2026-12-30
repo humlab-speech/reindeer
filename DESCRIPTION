@@ -47,6 +47,7 @@ Suggests:
     wrassp,
     imputeTS,
     httpuv,
+    openssl,
     testthat (>= 3.0.0),
     emuR,
     qs2,
@@ -123,6 +124,7 @@ Collate:
     'reindeer_demodata.R'
     'reindeer_sequence_ops_optimized.R'
     'reindeer_serve.R'
+    'serve_common.R'
     'schema_validation.R'
     'segment_list_display.R'
     'segment_list_dplyr.R'

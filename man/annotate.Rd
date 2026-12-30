@@ -39,6 +39,21 @@ first to decide it). Extra arguments for that case: \code{tracks}
 \code{quantify()} result), \code{perspective} and \code{canvas}
 (where to draw them; default the first perspective and \code{"SPEC"}).
 }
+\section{Who can connect}{
+
+The server listens on your own computer only (\code{host = "127.0.0.1"}).
+Because any web page you have open can try to reach it there, it asks for a
+key that is part of the address \code{annotate()} opens and prints. Use that
+address as it is; a bookmarked address stops working when R restarts. Do not
+share it. The server only hands out, and saves to, the bundles of the
+session, their media files and the track files registered in the database.
+
+To connect from a page served from somewhere else, such as a development
+build of Artic or a tunnel to another port, name its address:
+\code{options(reindeer.serve_origins = "http://localhost:9000")}. The key is
+still required.
+}
+
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 corp <- corpus("path/to/db_emuDB")

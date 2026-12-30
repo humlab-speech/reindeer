@@ -7,6 +7,7 @@
 # The HTTP server also serves the Artic static build and range-aware media;
 # the WebSocket server answers the protocol commands for DBconfig, bundle
 # lists (including review time anchors), bundles, and save-back.
+# Who may connect is decided in serve_common.R.
 
 .artic_session <- function(corpus,
                            bundle_entries = NULL,
@@ -15,7 +16,7 @@
                            bundlePattern = ".*",
                            host = "127.0.0.1",
                            port = 17890,
-                           autoOpenURL = "http://127.0.0.1:17890/?autoConnect=true",
+                           autoOpenURL = paste0("http://127.0.0.1:", port, "/?autoConnect=true"),
                            browser = getOption("browser"),
                            useViewer = TRUE,
                            debug = FALSE,
@@ -74,16 +75,46 @@
   # filesystem checks, so it should not run per request).
   webAppDir <- find_artic(appDir = appDir, require = require_artic)
 
+  # What this session hands out, and so all a client can ask for: its bundles,
+  # their media file, and the registered track files.
+  served <- vapply(entries, function(e) paste(e$session, e$name, sep = "\x01"), "")
+  is_served <- function(session, name) {
+    paste(session, name, sep = "\x01") %in% served
+  }
+  writable <- vapply(DBconfig$ssffTrackDefinitions,
+                     function(d) as.character(d$fileExtension %or_empty% ""), "")
+  writable <- writable[!tolower(writable) %in%
+                         c("", "json", tolower(DBconfig$mediafileExtension))]
+
+  # The address the browser uses; RStudio Server puts a proxy in front of ours.
+  local_url <- paste0("http://", if (identical(host, "::1")) "localhost" else "127.0.0.1", ":", port)
+  public_url <- if (requireNamespace("rstudioapi", quietly = TRUE) && rstudioapi::isAvailable()) {
+    rstudioapi::translateLocalUrl(local_url, absolute = TRUE)
+  } else {
+    local_url
+  }
+  policy <- .serve_policy(port, host, .serve_token(emuDBhandle$basePath), public_url)
+  socket_url <- function(url) {
+    paste0(sub("/*$", "/", sub("^http", "ws", url)), "?token=", policy$token)
+  }
+
   # HTTP handler. The Artic dist (index.html, JS, CSS, fonts) is served by
   # httpuv itself from `staticPaths`, without entering R; this handler only
   # sees what is not a static file: media requests (GET /media?session=...).
   httpRequest <- function(req) {
     if (identical(req$REQUEST_METHOD, "GET") && identical(req$PATH_INFO, "/media")) {
+      refused <- .serve_refusal(req, policy)
+      if (!is.null(refused)) {
+        return(.serve_forbidden(refused))
+      }
       queryStr <- .parse_query_string(req$QUERY_STRING)
       if (!.safe_part(queryStr$session) || !.safe_part(queryStr$bundle) ||
           !.safe_part(queryStr$fileExtension)) {
-        return(list(status = 403L, headers = list(`Content-Type` = "text/plain"),
-                    body = "Forbidden: Invalid path\r\n"))
+        return(.serve_forbidden("Invalid path"))
+      }
+      if (!is_served(queryStr$session, queryStr$bundle) ||
+          !identical(queryStr$fileExtension, DBconfig$mediafileExtension)) {
+        return(.serve_forbidden("not a recording of this session"))
       }
       mediaFilePath <- file.path(
         emuDBhandle$basePath,
@@ -92,8 +123,7 @@
         paste0(queryStr$bundle, ".", queryStr$fileExtension)
       )
       res <- .serve_file_response(mediaFilePath, "audio/x-wav", req$HTTP_RANGE)
-      res$headers$`Access-Control-Allow-Origin` <- "*"
-      return(res)
+      return(.serve_cors(req, res))
     }
     list(status = 404L, headers = list(`Content-Type` = "text/plain"), body = "Not found\r\n")
   }
@@ -106,6 +136,15 @@
   n_open$n <- 0L
 
   serverEstablished <- function(ws) {
+    # A refused socket gets no handlers, so nothing it sends is ever read.
+    refused <- .serve_refusal(ws$request, policy)
+    if (!is.null(refused)) {
+      origin <- ws$request$HTTP_ORIGIN %or_empty% "none"
+      cli::cli_alert_warning("Refused a connection to the Artic server: {refused} (page: {.val {origin}}).")
+      cli::cli_alert_info("Use the address printed when the server started. If you reach it under another address, add that with {.code options(reindeer.serve_origins = )}.")
+      ws$close()
+      return(invisible(NULL))
+    }
     cli::cli_alert_success("reindeer websocket service established")
 
     n_open$n <- n_open$n + 1L
@@ -141,17 +180,30 @@
       D <- enc2utf8(D)
       jr <- jsonlite::fromJSON(D, simplifyVector = FALSE)
 
-      # Client-supplied names become path components: refuse anything that
-      # could leave the bundle directory.
-      to_check <- switch(as.character(jr[["type"]] %or_empty% ""),
-        GETBUNDLE = list(jr[["name"]], jr[["session"]]),
-        SAVEBUNDLE = c(list(jr[["data"]][["session"]],
-                            jr[["data"]][["annotation"]][["name"]]),
-                       lapply(jr[["data"]][["ssffFiles"]], function(f) f[["fileExtension"]])),
-        list())
-      if (!all(vapply(to_check, .safe_part, logical(1)))) {
-        sendError(ws, "Invalid session, bundle or file name", jr[["callbackID"]])
-        return(invisible(NULL))
+      # Commands that touch files say which. All of it is checked here, before
+      # anything is read or written.
+      asked <- switch(as.character(jr[["type"]] %or_empty% ""),
+        GETBUNDLE = list(session = jr[["session"]], bundle = jr[["name"]], files = list()),
+        SAVEBUNDLE = list(session = jr[["data"]][["session"]],
+                          bundle = jr[["data"]][["annotation"]][["name"]],
+                          files = lapply(jr[["data"]][["ssffFiles"]],
+                                         function(f) f[["fileExtension"]])))
+      if (!is.null(asked)) {
+        # Client-supplied names become path components: refuse anything that
+        # could leave the bundle directory.
+        parts <- c(list(asked$session, asked$bundle), asked$files)
+        problem <- if (!all(vapply(parts, .safe_part, logical(1)))) {
+          "Invalid session, bundle or file name"
+        } else if (!is_served(asked$session, asked$bundle)) {
+          "Bundle is not part of this session"
+        } else if (!all(unlist(asked$files) %in% writable)) {
+          paste("Not a registered track file:",
+                paste(setdiff(unlist(asked$files), writable), collapse = ", "))
+        }
+        if (!is.null(problem)) {
+          sendError(ws, problem, jr[["callbackID"]])
+          return(invisible(NULL))
+        }
       }
 
       if (debugLevel >= 2) {
@@ -262,7 +314,8 @@
             translateFunction(paste0("http://", ws$request$HTTP_HOST)),
             "/media?session=", utils::URLencode(bundleSess, reserved = TRUE),
             "&bundle=", utils::URLencode(bundleName, reserved = TRUE),
-            "&fileExtension=", utils::URLencode(DBconfig$mediafileExtension, reserved = TRUE)
+            "&fileExtension=", utils::URLencode(DBconfig$mediafileExtension, reserved = TRUE),
+            "&token=", policy$token
           )
         )
 
@@ -494,10 +547,13 @@
     try(httpuv::stopServer(prev_handle), silent = TRUE)
   }
 
-  # Print server info
+  # Print server info. The addresses hold the key, so they are what to copy.
   cli::cli_h2("Starting reindeer Artic server")
-  cli::cli_alert_info("Navigate your browser to: {.url http://localhost:{port}}")
-  cli::cli_alert_info("Server connection URL: {.url ws://localhost:{port}}")
+  cli::cli_alert_info("Open Artic at (the address holds this session's key, so do not share it):")
+  cli::cli_verbatim(.artic_page_url(paste0(sub("/*$", "/", public_url), "?autoConnect=true"),
+                                    socket_url(public_url), policy))
+  cli::cli_alert_info("Server connection URL:")
+  cli::cli_verbatim(socket_url(public_url))
   cli::cli_alert_info("To stop the server:")
   cli::cli_ul(c(
     "Press the 'clear' button in Artic",
@@ -536,22 +592,21 @@
 
       # Open in viewer or browser
       if (!is.null(viewer)) {
-        viewer(paste0(
-          "http://127.0.0.1:", port, "/?autoConnect=true",
-          "&serverUrl=", sub(
-            "http", "ws",
-            rstudioapi::translateLocalUrl(paste0("http://127.0.0.1:", port), absolute = TRUE)
-          )
-        ))
+        viewer(.artic_page_url(paste0(local_url, "/?autoConnect=true"),
+                               socket_url(public_url), policy))
       } else {
         utils::browseURL(
-          paste0("http://127.0.0.1:", port, "/?autoConnect=true",
-                "&serverUrl=ws://127.0.0.1:", port),
+          .artic_page_url(paste0(local_url, "/?autoConnect=true"),
+                          socket_url(local_url), policy),
           browser = browser
         )
       }
     } else {
-      utils::browseURL(autoOpenURL, browser = browser)
+      url <- .artic_page_url(autoOpenURL, socket_url(local_url), policy)
+      if (!.url_origin(autoOpenURL) %in% policy$origins) {
+        cli::cli_alert_warning("{.arg auto_open_url} is not a page this server accepts. To allow it, add its origin to {.code options(reindeer.serve_origins = )}.")
+      }
+      utils::browseURL(url, browser = browser)
       cli::cli_alert_info("Unable to detect RStudio. Opening online version.")
     }
   }

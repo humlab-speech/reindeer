@@ -1,5 +1,13 @@
 # reindeer (development version)
 
+- Security: the server behind `annotate()` and `review()` accepted any caller, so
+  a web page open in a browser on the same computer could read the recordings
+  and overwrite files in them, the audio included. Connections and `/media`
+  requests now need the per-session key in the address that is opened and
+  printed, and must come from the server's own page (or one named in
+  `options(reindeer.serve_origins = )`). Only the session's bundles, their media
+  files and registered track files can be read or written. An address without
+  the key, such as an old bookmark, no longer connects.
 - Fixed: listing bundles of a database with no cache and no bundles returned a
   tibble without columns; it now has `session` and `name`.
 - Fixed: a zero-row `segment_list` built from data with a `db_uuid` column got
