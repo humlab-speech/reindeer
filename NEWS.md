@@ -1,5 +1,10 @@
 # reindeer (development version)
 
+- Fixed: saving in `annotate()` and `review()` never finished for a database
+  with two or more track files; the page stayed at "Creating bundle json...".
+  The bundled Artic is now 1.5.3-humlab-2.0.2 (before: 1.10.0), which also
+  brings its new interface and keeps unsaved changes in the browser. It no
+  longer includes a decoder for WMA audio.
 - Security: the server behind `annotate()` and `review()` accepted any caller, so
   a web page open in a browser on the same computer could read the recordings
   and overwrite files in them, the audio included. Connections and `/media`

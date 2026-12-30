@@ -1,5 +1,8 @@
 This directory contains a prebuilt Artic distribution.
 Artic is MIT licensed: https://github.com/humlab-speech/artic
-Source: https://github.com/humlab-speech/artic @ 8c6ba4e5
-Built: 2026-10-04T16:46:17Z
+Source: https://github.com/humlab-speech/artic @ b4556882
+Built: 2026-12-30T17:37:45Z
 demoDBs/ is intentionally excluded; the reviewer sessions disable it.
+The WMA/ASF decoder (libav fat build) is excluded; emuDB recordings are WAV.
+libav.js in libav/ is FFmpeg built to WebAssembly (LGPL): https://github.com/Yahweasel/libav.js
+Fonts: see LICENSE-NotoSans, LICENSE-NotoSerif and LICENSE-Jost.
