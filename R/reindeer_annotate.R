@@ -39,7 +39,7 @@
 #' \code{options(reindeer.serve_origins = "http://localhost:9000")}. The key is
 #' still required.
 #' @return Invisibly \code{TRUE} for a corpus. The server keeps running until
-#'   the *clear* button is used, the tab is closed, or
+#'   *Close and disconnect* is used in Artic, the tab is closed, or
 #'   \code{httpuv::stopServer(getOption("reindeer.serve_handle"))} is called.
 #' @examplesIf interactive()
 #' corp <- corpus("path/to/db_emuDB")

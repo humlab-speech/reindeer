@@ -1,8 +1,8 @@
 {
   "name": "artic",
-  "version": "1.5.3-humlab-1.10.0",
-  "gitSha": "8c6ba4e5",
-  "builtAt": "2026-10-04T16:46:17Z",
+  "version": "1.5.3-humlab-2.0.2",
+  "gitSha": "b4556882",
+  "builtAt": "2026-12-30T17:37:45Z",
   "protocol": {
     "name": "EMU-webApp-websocket-protocol",
     "version": "0.0.2"

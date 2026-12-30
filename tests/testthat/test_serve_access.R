@@ -107,6 +107,9 @@ test_that("annotate() opens a page that can connect, on the port asked for", {
                             browser = function(url) opened <<- url))
   expect_match(opened, "^http://127.0.0.1:18123/\\?autoConnect=true&serverUrl=ws")
   expect_match(opened, paste0("token%3D", .serve_token(corp@basePath)), fixed = FALSE)
+  # the server address names the database, so Artic keeps each one's drafts apart
+  uuid <- jsonlite::read_json(file.path(corp@basePath, "ae_DBconfig.json"))$UUID
+  expect_match(opened, paste0("%3Fdb%3D", uuid, "%26token%3D"), fixed = TRUE)
 })
 
 test_that("bundles outside the session can be neither read nor written", {

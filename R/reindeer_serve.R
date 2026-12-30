@@ -94,8 +94,13 @@
     local_url
   }
   policy <- .serve_policy(port, host, .serve_token(emuDBhandle$basePath), public_url)
+  # Artic keeps unsaved changes under this address (without the key), so it says
+  # which database is served: the drafts of one are not offered in another.
+  database <- DBconfig[["UUID"]]
   socket_url <- function(url) {
-    paste0(sub("/*$", "/", sub("^http", "ws", url)), "?token=", policy$token)
+    paste0(sub("/*$", "/", sub("^http", "ws", url)), "?",
+           if (length(database)) paste0("db=", utils::URLencode(database, reserved = TRUE), "&"),
+           "token=", policy$token)
   }
 
   # HTTP handler. The Artic dist (index.html, JS, CSS, fonts) is served by
@@ -556,7 +561,7 @@
   cli::cli_verbatim(socket_url(public_url))
   cli::cli_alert_info("To stop the server:")
   cli::cli_ul(c(
-    "Press the 'clear' button in Artic",
+    "Press 'Close and disconnect' in Artic",
     "Close the webApp in your browser (the server stops 10 s after the last client leaves)",
     "Call {.code httpuv::stopServer(getOption('reindeer.serve_handle'))} in R"
   ))

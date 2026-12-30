@@ -18,7 +18,7 @@ for ggplot2, the geom to annotate with.}
 }
 \value{
 Invisibly \code{TRUE} for a corpus. The server keeps running until
-the \emph{clear} button is used, the tab is closed, or
+\emph{Close and disconnect} is used in Artic, the tab is closed, or
 \code{httpuv::stopServer(getOption("reindeer.serve_handle"))} is called.
 }
 \description{

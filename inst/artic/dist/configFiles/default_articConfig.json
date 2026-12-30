@@ -69,8 +69,8 @@
         "transparency": 255,
         "drawHeatMapColors": true,
         "heatMapColorAnchors": [
-            [168, 195, 212],
-            [61, 107, 92],
+            [255, 255, 255],
+            [127, 127, 127],
             [0, 0, 0]
         ],
         "invert": false
