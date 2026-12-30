@@ -1,0 +1,120 @@
+{
+  "request": {
+    "id": 1,
+    "type": "GETDSPDEFAULTS",
+    "payload": {
+      "scope": {
+        "level": "bundle",
+        "session": "0000",
+        "bundle": "msajc003"
+      },
+      "changes": [],
+      "fn": "trk_formant_forest"
+    }
+  },
+  "reply": {
+    "id": 1,
+    "ok": true,
+    "data": {
+      "effective": {
+        "minF": {
+          "value": 80,
+          "origin": "bundle"
+        },
+        "maxF": {
+          "value": 311,
+          "origin": "norm"
+        },
+        "numFormants": {
+          "value": 5,
+          "origin": "norm"
+        },
+        "maxFormantHz": {
+          "value": 5214,
+          "origin": "norm"
+        },
+        "nominalF1": {
+          "value": 507,
+          "origin": "norm"
+        },
+        "nominalF2": {
+          "value": null,
+          "origin": null
+        },
+        "nominalF3": {
+          "value": null,
+          "origin": null
+        },
+        "windowSize": {
+          "value": 25,
+          "origin": "norm"
+        },
+        "windowShift": {
+          "value": 5,
+          "origin": "session"
+        }
+      },
+      "norm": {
+        "minF": 66,
+        "maxF": 311,
+        "numFormants": 5,
+        "maxFormantHz": 5214,
+        "nominalF1": 507,
+        "windowSize": 25
+      },
+      "speaker": {
+        "age": 35,
+        "gender": "Male"
+      },
+      "speakers": [
+        {
+          "age": 35,
+          "gender": "Male",
+          "recordings": 1,
+          "norm": {
+            "minF": 66,
+            "maxF": 311,
+            "numFormants": 5,
+            "maxFormantHz": 5214,
+            "nominalF1": 507,
+            "windowSize": 25
+          }
+        }
+      ],
+      "call": {
+        "fn": "trk_formant_forest",
+        "args": [
+          {
+            "name": "numFormants",
+            "value": 5,
+            "origin": "norm"
+          },
+          {
+            "name": "nominalF1",
+            "value": 507,
+            "origin": "norm"
+          },
+          {
+            "name": "windowSize",
+            "value": 25,
+            "origin": "norm"
+          },
+          {
+            "name": "windowShift",
+            "value": 5,
+            "origin": "session"
+          },
+          {
+            "name": "gender",
+            "value": "u",
+            "origin": "norm"
+          }
+        ],
+        "notSent": [
+          "minF",
+          "maxF"
+        ]
+      }
+    }
+  }
+}

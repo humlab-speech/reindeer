@@ -76,6 +76,14 @@
       "maxFormantHz": 5214,
       "nominalF1": 507,
       "windowSize": 25
+    },
+    "Female/31": {
+      "minF": 127,
+      "maxF": 493,
+      "numFormants": 5,
+      "maxFormantHz": 5500,
+      "nominalF1": 551,
+      "windowSize": 20
     }
   },
   "media": {

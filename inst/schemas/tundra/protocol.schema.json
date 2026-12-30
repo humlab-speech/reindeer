@@ -701,7 +701,7 @@
           ]
         },
         "speakers": {
-          "description": "One per distinct speaker (Age, Gender) of the recordings below, in order of first appearance; recordings without both are left out.",
+          "description": "One per distinct speaker (Age, Gender) of the recordings below, in order of first appearance with the recordings ordered by scope key; recordings without both are left out.",
           "type": "array",
           "items": {
             "type": "object",
@@ -815,7 +815,7 @@
             "unknownKey",
             "notAllowed"
           ],
-          "description": "type: the JSON type does not fit the field (number, integer: a JSON number; date: a valid YYYY-MM-DD; time: HH:MM or HH:MM:SS; textlist: an array of strings; text, enum, suggest: a string). vocabulary: an enum value outside its vocabulary. range: a parameter outside min..max. level: a registry field set on a level not in its levels. unknownKey: a key under dsp that is neither a parameter nor functions, or an unknown function under dsp.functions. notAllowed: an argument under dsp.functions.<function> that the function does not allow. A reset is never invalid; keys outside the registry and outside dsp are free."
+          "description": "type: the JSON type does not fit the field (number, integer: a JSON number; date: a valid YYYY-MM-DD; time: HH:MM or HH:MM:SS; textlist: an array of strings; text, enum, suggest: a string). vocabulary: an enum value outside its vocabulary. range: a parameter outside min..max. level: a registry field set on a level not in its levels. unknownKey: a key under dsp that is neither a parameter nor functions, or a function under dsp.functions that is in neither Schema.functions (by name) nor any Parameter.functions. notAllowed: an argument under dsp.functions.<function> that the function does not allow. A reset is never invalid; keys outside the registry and outside dsp are free."
         }
       }
     },
@@ -862,7 +862,7 @@
                 "$ref": "#/definitions/JsonValue"
               },
               "from": {
-                "description": "The changed recordings grouped by their current value and origin, largest group first.",
+                "description": "The changed recordings grouped by their current value and origin, largest group first; ties by the compact JSON text of value, in code-unit order.",
                 "type": "array",
                 "items": {
                   "type": "object",
@@ -1751,6 +1751,13 @@
               "type": "array",
               "items": {
                 "$ref": "#/definitions/Scope"
+              }
+            },
+            "files": {
+              "type": "object",
+              "description": "METADATA.json content by scope key that replaces (or creates) the file in state.json.",
+              "additionalProperties": {
+                "type": "object"
               }
             }
           }
