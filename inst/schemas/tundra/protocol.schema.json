@@ -862,7 +862,7 @@
                 "$ref": "#/definitions/JsonValue"
               },
               "from": {
-                "description": "The changed recordings grouped by their current value and origin, largest group first; ties by the compact JSON text of value, in code-unit order.",
+                "description": "The changed recordings grouped by their current value and origin, largest group first; ties by the compact JSON text of value, in code-unit order, then by origin in the order database, session, bundle, norm, default, null.",
                 "type": "array",
                 "items": {
                   "type": "object",
