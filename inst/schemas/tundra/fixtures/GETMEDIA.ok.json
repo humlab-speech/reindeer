@@ -1,0 +1,22 @@
+{
+  "request": {
+    "id": 1,
+    "type": "GETMEDIA",
+    "payload": {
+      "session": "0000",
+      "bundle": "msajc003"
+    }
+  },
+  "reply": {
+    "id": 1,
+    "ok": true,
+    "data": {
+      "url": "$url",
+      "duration": 2.90445,
+      "sampleRate": 20000,
+      "channels": 1,
+      "bitDepth": 16,
+      "transcript": "amongst her friends she was considered beautiful"
+    }
+  }
+}

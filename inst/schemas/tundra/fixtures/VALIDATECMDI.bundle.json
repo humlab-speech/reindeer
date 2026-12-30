@@ -1,0 +1,84 @@
+{
+  "request": {
+    "id": 1,
+    "type": "VALIDATECMDI",
+    "payload": {
+      "scope": {
+        "level": "bundle",
+        "session": "0000",
+        "bundle": "msajc003"
+      },
+      "changes": []
+    }
+  },
+  "reply": {
+    "id": 1,
+    "ok": true,
+    "data": {
+      "mandatory": 9,
+      "elements": [
+        {
+          "element": "Name",
+          "status": "ok",
+          "summary": "$text",
+          "path": null
+        },
+        {
+          "element": "NumberOfSpeakers",
+          "status": "ok",
+          "summary": "$text",
+          "path": null
+        },
+        {
+          "element": "Corpus",
+          "status": "ok",
+          "summary": "$text",
+          "path": null
+        },
+        {
+          "element": "Environment",
+          "status": "ok",
+          "summary": "$text",
+          "path": [
+            "Environment"
+          ]
+        },
+        {
+          "element": "RecordingDate",
+          "status": "missing",
+          "summary": "$text",
+          "path": [
+            "recording",
+            "date"
+          ]
+        },
+        {
+          "element": "SubjectLanguages",
+          "status": "ok",
+          "summary": "$text",
+          "path": [
+            "Language"
+          ]
+        },
+        {
+          "element": "media-session-actors",
+          "status": "ok",
+          "summary": "$text",
+          "path": null
+        },
+        {
+          "element": "Content",
+          "status": "ok",
+          "summary": "$text",
+          "path": null
+        },
+        {
+          "element": "media-annotation-bundle",
+          "status": "ok",
+          "summary": "$text",
+          "path": null
+        }
+      ]
+    }
+  }
+}

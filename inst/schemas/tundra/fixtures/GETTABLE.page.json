@@ -1,0 +1,82 @@
+{
+  "request": {
+    "id": 1,
+    "type": "GETTABLE",
+    "payload": {
+      "columns": [
+        [
+          "Environment"
+        ]
+      ],
+      "changes": [],
+      "filter": "JC0",
+      "incompleteOnly": true,
+      "offset": 1,
+      "limit": 2
+    }
+  },
+  "reply": {
+    "id": 1,
+    "ok": true,
+    "data": {
+      "total": 5,
+      "levels": [
+        {
+          "scope": {
+            "level": "database"
+          },
+          "file": "METADATA.json",
+          "hash": "$hash",
+          "duration": null,
+          "missing": 3,
+          "cells": [
+            null
+          ]
+        },
+        {
+          "scope": {
+            "level": "session",
+            "session": "0000"
+          },
+          "file": "0000_ses/METADATA.json",
+          "hash": "$hash",
+          "duration": null,
+          "missing": 2,
+          "cells": [
+            null
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc015"
+          },
+          "file": "0000_ses/msajc015_bndl/METADATA.json",
+          "hash": "$hash",
+          "duration": 3.75685,
+          "missing": 2,
+          "cells": [
+            null
+          ]
+        },
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc022"
+          },
+          "file": "0000_ses/msajc022_bndl/METADATA.json",
+          "hash": null,
+          "duration": 2.76955,
+          "missing": 2,
+          "cells": [
+            null
+          ]
+        }
+      ]
+    }
+  }
+}

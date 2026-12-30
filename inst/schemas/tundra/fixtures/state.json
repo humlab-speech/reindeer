@@ -1,0 +1,132 @@
+{
+  "database": "ae",
+  "sessions": [
+    {
+      "name": "0000",
+      "bundles": [
+        "msajc003",
+        "msajc010",
+        "msajc012",
+        "msajc015",
+        "msajc022",
+        "msajc023",
+        "msajc057"
+      ]
+    }
+  ],
+  "files": {
+    "database": {
+      "Gender": "Male",
+      "Age": 35,
+      "Keywords": [
+        "fieldwork"
+      ],
+      "recording": {
+        "location": "Umeå"
+      }
+    },
+    "session/0000": {
+      "Speaker": "AE-M1",
+      "Language": "eng",
+      "Dialect": "Australian English",
+      "AcousticBackground": "quiet",
+      "dsp": {
+        "windowShift": 5
+      }
+    },
+    "bundle/0000/msajc003": {
+      "Environment": "studio",
+      "recording": {
+        "equipment": "close microphone"
+      },
+      "dsp": {
+        "minF": 80,
+        "functions": {
+          "trk_pitch_swipe": {
+            "voicing_threshold": 0.25
+          }
+        }
+      }
+    },
+    "bundle/0000/msajc010": {
+      "Environment": "studio",
+      "recording": {
+        "date": "2026-11-18",
+        "equipment": "close microphone"
+      }
+    },
+    "bundle/0000/msajc012": {
+      "Environment": "studio",
+      "recording": {
+        "date": "2026-11-18",
+        "equipment": "close microphone"
+      }
+    },
+    "bundle/0000/msajc015": {
+      "dsp": {
+        "maxF": 280
+      }
+    }
+  },
+  "norms": {
+    "Male/35": {
+      "minF": 66,
+      "maxF": 311,
+      "numFormants": 5,
+      "maxFormantHz": 5214,
+      "nominalF1": 507,
+      "windowSize": 25
+    }
+  },
+  "media": {
+    "bundle/0000/msajc003": {
+      "duration": 2.90445,
+      "sampleRate": 20000,
+      "channels": 1,
+      "bitDepth": 16,
+      "transcript": "amongst her friends she was considered beautiful"
+    },
+    "bundle/0000/msajc010": {
+      "duration": 3.054,
+      "sampleRate": 20000,
+      "channels": 1,
+      "bitDepth": 16,
+      "transcript": "it is futile to offer any further resistance"
+    },
+    "bundle/0000/msajc012": {
+      "duration": 2.99235,
+      "sampleRate": 20000,
+      "channels": 1,
+      "bitDepth": 16,
+      "transcript": "the chill wind caused them to shiver violently"
+    },
+    "bundle/0000/msajc015": {
+      "duration": 3.75685,
+      "sampleRate": 20000,
+      "channels": 1,
+      "bitDepth": 16,
+      "transcript": "he emphasized his strengths while concealing his weaknesses"
+    },
+    "bundle/0000/msajc022": {
+      "duration": 2.76955,
+      "sampleRate": 20000,
+      "channels": 1,
+      "bitDepth": 16,
+      "transcript": "itches are always so tempting to scratch"
+    },
+    "bundle/0000/msajc023": {
+      "duration": 2.8542,
+      "sampleRate": 20000,
+      "channels": 1,
+      "bitDepth": 16,
+      "transcript": "I'll hedge my bets and take no risks"
+    },
+    "bundle/0000/msajc057": {
+      "duration": 3.09495,
+      "sampleRate": 20000,
+      "channels": 1,
+      "bitDepth": 16,
+      "transcript": "this new display attracts more customers than ever"
+    }
+  }
+}

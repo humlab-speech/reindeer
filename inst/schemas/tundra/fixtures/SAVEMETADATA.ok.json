@@ -1,0 +1,78 @@
+{
+  "request": {
+    "id": 1,
+    "type": "SAVEMETADATA",
+    "payload": {
+      "changes": [
+        {
+          "scope": {
+            "level": "session",
+            "session": "0000"
+          },
+          "path": [
+            "recording",
+            "date"
+          ],
+          "op": "set",
+          "value": "2026-11-18"
+        },
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc022"
+          },
+          "path": [
+            "Environment"
+          ],
+          "op": "set",
+          "value": "studio"
+        }
+      ],
+      "files": [
+        {
+          "scope": {
+            "level": "session",
+            "session": "0000"
+          },
+          "file": "0000_ses/METADATA.json",
+          "hash": "$hash"
+        },
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc022"
+          },
+          "file": "0000_ses/msajc022_bndl/METADATA.json",
+          "hash": null
+        }
+      ]
+    }
+  },
+  "reply": {
+    "id": 1,
+    "ok": true,
+    "data": {
+      "written": [
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc022"
+          },
+          "file": "0000_ses/msajc022_bndl/METADATA.json",
+          "hash": "$hash"
+        },
+        {
+          "scope": {
+            "level": "session",
+            "session": "0000"
+          },
+          "file": "0000_ses/METADATA.json",
+          "hash": "$hash"
+        }
+      ]
+    }
+  }
+}

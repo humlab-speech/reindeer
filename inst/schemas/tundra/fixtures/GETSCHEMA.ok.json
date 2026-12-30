@@ -1,0 +1,1350 @@
+{
+  "request": {
+    "id": 1,
+    "type": "GETSCHEMA",
+    "payload": {}
+  },
+  "reply": {
+    "id": 1,
+    "ok": true,
+    "data": {
+      "fields": [
+        {
+          "path": [
+            "Description"
+          ],
+          "type": "text",
+          "levels": [
+            "database"
+          ],
+          "tab": "corpus",
+          "group": "corpus",
+          "label": {
+            "sv": "Beskrivning",
+            "en": "Description"
+          },
+          "mandatory": false,
+          "cmdi": "corpus Description"
+        },
+        {
+          "path": [
+            "License"
+          ],
+          "type": "text",
+          "levels": [
+            "database"
+          ],
+          "tab": "corpus",
+          "group": "corpus",
+          "label": {
+            "sv": "Licens",
+            "en": "Licence"
+          },
+          "mandatory": false,
+          "cmdi": "corpus Licence"
+        },
+        {
+          "path": [
+            "Availability"
+          ],
+          "type": "text",
+          "levels": [
+            "database"
+          ],
+          "tab": "corpus",
+          "group": "corpus",
+          "label": {
+            "sv": "Tillgänglighet",
+            "en": "Availability"
+          },
+          "mandatory": false,
+          "cmdi": "corpus Availability"
+        },
+        {
+          "path": [
+            "Project"
+          ],
+          "type": "text",
+          "levels": [
+            "database"
+          ],
+          "tab": "corpus",
+          "group": "corpus",
+          "label": {
+            "sv": "Projekt",
+            "en": "Project"
+          },
+          "mandatory": false,
+          "cmdi": "corpus Project"
+        },
+        {
+          "path": [
+            "Funder"
+          ],
+          "type": "text",
+          "levels": [
+            "database"
+          ],
+          "tab": "corpus",
+          "group": "corpus",
+          "label": {
+            "sv": "Finansiär",
+            "en": "Funder"
+          },
+          "mandatory": false,
+          "cmdi": "corpus Funder"
+        },
+        {
+          "path": [
+            "GrantNumber"
+          ],
+          "type": "text",
+          "levels": [
+            "database"
+          ],
+          "tab": "corpus",
+          "group": "corpus",
+          "label": {
+            "sv": "Bidragsnummer",
+            "en": "Grant number"
+          },
+          "mandatory": false,
+          "cmdi": "corpus Funding"
+        },
+        {
+          "path": [
+            "Website"
+          ],
+          "type": "text",
+          "levels": [
+            "database"
+          ],
+          "tab": "corpus",
+          "group": "corpus",
+          "label": {
+            "sv": "Webbplats",
+            "en": "Website"
+          },
+          "mandatory": false,
+          "cmdi": "corpus Website"
+        },
+        {
+          "path": [
+            "Country"
+          ],
+          "type": "text",
+          "levels": [
+            "database"
+          ],
+          "tab": "corpus",
+          "group": "corpus",
+          "label": {
+            "sv": "Land",
+            "en": "Country"
+          },
+          "mandatory": false,
+          "cmdi": "corpus Country"
+        },
+        {
+          "path": [
+            "CountryCode"
+          ],
+          "type": "suggest",
+          "levels": [
+            "database"
+          ],
+          "tab": "corpus",
+          "group": "corpus",
+          "label": {
+            "sv": "Landskod",
+            "en": "Country code"
+          },
+          "vocabulary": "country",
+          "mandatory": false,
+          "cmdi": "corpus Country code"
+        },
+        {
+          "path": [
+            "Speaker"
+          ],
+          "type": "text",
+          "levels": [
+            "database",
+            "session",
+            "bundle"
+          ],
+          "tab": "speaker",
+          "group": "speaker",
+          "label": {
+            "sv": "Talarkod",
+            "en": "Speaker code"
+          },
+          "mandatory": false,
+          "cmdi": "actor Name"
+        },
+        {
+          "path": [
+            "Gender"
+          ],
+          "type": "enum",
+          "levels": [
+            "database",
+            "session",
+            "bundle"
+          ],
+          "tab": "speaker",
+          "group": "speaker",
+          "label": {
+            "sv": "Kön",
+            "en": "Gender"
+          },
+          "vocabulary": "sex",
+          "mandatory": false,
+          "cmdi": "actor Sex"
+        },
+        {
+          "path": [
+            "Age"
+          ],
+          "type": "number",
+          "levels": [
+            "database",
+            "session",
+            "bundle"
+          ],
+          "tab": "speaker",
+          "group": "speaker",
+          "label": {
+            "sv": "Ålder",
+            "en": "Age"
+          },
+          "mandatory": false,
+          "cmdi": "actor Age"
+        },
+        {
+          "path": [
+            "Language"
+          ],
+          "type": "suggest",
+          "levels": [
+            "database",
+            "session",
+            "bundle"
+          ],
+          "tab": "speaker",
+          "group": "speaker",
+          "label": {
+            "sv": "Språk",
+            "en": "Language"
+          },
+          "vocabulary": "language",
+          "mandatory": true,
+          "cmdi": "SubjectLanguages"
+        },
+        {
+          "path": [
+            "Dialect"
+          ],
+          "type": "text",
+          "levels": [
+            "database",
+            "session",
+            "bundle"
+          ],
+          "tab": "speaker",
+          "group": "speaker",
+          "label": {
+            "sv": "Dialekt",
+            "en": "Dialect"
+          },
+          "mandatory": false,
+          "cmdi": "actor Dialect"
+        },
+        {
+          "path": [
+            "Education"
+          ],
+          "type": "text",
+          "levels": [
+            "database",
+            "session",
+            "bundle"
+          ],
+          "tab": "speaker",
+          "group": "speaker",
+          "label": {
+            "sv": "Utbildning",
+            "en": "Education"
+          },
+          "mandatory": false,
+          "cmdi": "actor Education"
+        },
+        {
+          "path": [
+            "Profession"
+          ],
+          "type": "text",
+          "levels": [
+            "database",
+            "session",
+            "bundle"
+          ],
+          "tab": "speaker",
+          "group": "speaker",
+          "label": {
+            "sv": "Yrke",
+            "en": "Profession"
+          },
+          "mandatory": false,
+          "cmdi": "actor Profession"
+        },
+        {
+          "path": [
+            "recording",
+            "date"
+          ],
+          "type": "date",
+          "levels": [
+            "database",
+            "session",
+            "bundle"
+          ],
+          "tab": "speaker",
+          "group": "recording",
+          "label": {
+            "sv": "Inspelningsdatum",
+            "en": "Recording date"
+          },
+          "mandatory": true,
+          "cmdi": "RecordingDate"
+        },
+        {
+          "path": [
+            "recording",
+            "time"
+          ],
+          "type": "time",
+          "levels": [
+            "database",
+            "session",
+            "bundle"
+          ],
+          "tab": "speaker",
+          "group": "recording",
+          "label": {
+            "sv": "Inspelningstid",
+            "en": "Recording time"
+          },
+          "mandatory": false,
+          "cmdi": "RecordingTime"
+        },
+        {
+          "path": [
+            "Environment"
+          ],
+          "type": "enum",
+          "levels": [
+            "database",
+            "session",
+            "bundle"
+          ],
+          "tab": "speaker",
+          "group": "recording",
+          "label": {
+            "sv": "Miljö",
+            "en": "Environment"
+          },
+          "vocabulary": "environment",
+          "mandatory": true,
+          "cmdi": "Environment"
+        },
+        {
+          "path": [
+            "AcousticBackground"
+          ],
+          "type": "enum",
+          "levels": [
+            "database",
+            "session",
+            "bundle"
+          ],
+          "tab": "speaker",
+          "group": "recording",
+          "label": {
+            "sv": "Akustisk bakgrund",
+            "en": "Acoustic background"
+          },
+          "vocabulary": "acousticBackground",
+          "mandatory": false,
+          "cmdi": "AcousticBackground"
+        },
+        {
+          "path": [
+            "recording",
+            "equipment"
+          ],
+          "type": "enum",
+          "levels": [
+            "database",
+            "session",
+            "bundle"
+          ],
+          "tab": "speaker",
+          "group": "recording",
+          "label": {
+            "sv": "Upptagningsenhet",
+            "en": "Capture device"
+          },
+          "vocabulary": "captureDevice",
+          "mandatory": false,
+          "cmdi": "CaptureDevice"
+        },
+        {
+          "path": [
+            "recording",
+            "location"
+          ],
+          "type": "text",
+          "levels": [
+            "database",
+            "session",
+            "bundle"
+          ],
+          "tab": "speaker",
+          "group": "recording",
+          "label": {
+            "sv": "Plats och land",
+            "en": "Location"
+          },
+          "mandatory": false,
+          "cmdi": "Location"
+        },
+        {
+          "path": [
+            "Content",
+            "Genre"
+          ],
+          "type": "textlist",
+          "levels": [
+            "database",
+            "session",
+            "bundle"
+          ],
+          "tab": "content",
+          "group": "content",
+          "label": {
+            "sv": "Genre",
+            "en": "Genre"
+          },
+          "mandatory": false,
+          "cmdi": "Content Genre"
+        },
+        {
+          "path": [
+            "Content",
+            "Task"
+          ],
+          "type": "textlist",
+          "levels": [
+            "database",
+            "session",
+            "bundle"
+          ],
+          "tab": "content",
+          "group": "content",
+          "label": {
+            "sv": "Uppgift",
+            "en": "Task"
+          },
+          "mandatory": false,
+          "cmdi": "Content Task"
+        },
+        {
+          "path": [
+            "Content",
+            "PlanningType"
+          ],
+          "type": "enum",
+          "levels": [
+            "database",
+            "session",
+            "bundle"
+          ],
+          "tab": "content",
+          "group": "content",
+          "label": {
+            "sv": "Planering",
+            "en": "Planning"
+          },
+          "vocabulary": "planningType",
+          "mandatory": false,
+          "cmdi": "Content PlanningType"
+        },
+        {
+          "path": [
+            "recording",
+            "stimulus"
+          ],
+          "type": "text",
+          "levels": [
+            "database",
+            "session",
+            "bundle"
+          ],
+          "tab": "content",
+          "group": "content",
+          "label": {
+            "sv": "Stimulus",
+            "en": "Stimulus"
+          },
+          "mandatory": false,
+          "cmdi": null
+        },
+        {
+          "path": [
+            "recording",
+            "repetition"
+          ],
+          "type": "integer",
+          "levels": [
+            "database",
+            "session",
+            "bundle"
+          ],
+          "tab": "content",
+          "group": "content",
+          "label": {
+            "sv": "Repetition",
+            "en": "Repetition"
+          },
+          "mandatory": false,
+          "cmdi": null
+        }
+      ],
+      "parameters": [
+        {
+          "name": "minF",
+          "group": "f0",
+          "label": {
+            "sv": "F0-golv (Hz)",
+            "en": "F0 floor (Hz)"
+          },
+          "type": "number",
+          "min": 1,
+          "max": 1000,
+          "defaultRange": [
+            20,
+            75
+          ],
+          "argNames": [
+            "minF",
+            "minimum_f0",
+            "f0_floor",
+            "f0_min",
+            "f0min",
+            "fmin",
+            "minimal_f0_frequency",
+            "minPitch"
+          ],
+          "functions": [
+            "lst_dysprosody",
+            "lst_voice_report",
+            "lst_voice_tremor",
+            "lst_voxit",
+            "trk_cheap_trick",
+            "trk_cpps",
+            "trk_d4c",
+            "trk_gci_vat",
+            "trk_hmpd",
+            "trk_intensity",
+            "trk_mfcc",
+            "trk_pitch_ac",
+            "trk_pitch_cc",
+            "trk_pitch_crepe",
+            "trk_pitch_dio",
+            "trk_pitch_harvest",
+            "trk_pitch_ksv",
+            "trk_pitch_mhs",
+            "trk_pitch_pda",
+            "trk_pitch_rapt",
+            "trk_pitch_reaper",
+            "trk_pitch_shs",
+            "trk_pitch_snack",
+            "trk_pitch_srh",
+            "trk_pitch_swiftf0",
+            "trk_pitch_swipe",
+            "trk_pitch_vat",
+            "trk_pitch_yin",
+            "trk_pitchmark_reaper",
+            "trk_praatsauce",
+            "trk_tandem"
+          ],
+          "untranslated": [
+            "lst_voice_tremor",
+            "trk_gci_vat",
+            "trk_hmpd",
+            "trk_intensity",
+            "trk_mfcc"
+          ]
+        },
+        {
+          "name": "maxF",
+          "group": "f0",
+          "label": {
+            "sv": "F0-tak (Hz)",
+            "en": "F0 ceiling (Hz)"
+          },
+          "type": "number",
+          "min": 50,
+          "max": 2000,
+          "defaultRange": [
+            200,
+            800
+          ],
+          "argNames": [
+            "maxF",
+            "maximum_f0",
+            "f0_max",
+            "f0max",
+            "fmax",
+            "maxPitch"
+          ],
+          "functions": [
+            "lst_dysprosody",
+            "lst_voice_report",
+            "lst_voice_tremor",
+            "lst_voxit",
+            "trk_cheap_trick",
+            "trk_cpps",
+            "trk_d4c",
+            "trk_gci_vat",
+            "trk_hmpd",
+            "trk_mfcc",
+            "trk_pitch_ac",
+            "trk_pitch_cc",
+            "trk_pitch_crepe",
+            "trk_pitch_dio",
+            "trk_pitch_harvest",
+            "trk_pitch_ksv",
+            "trk_pitch_mhs",
+            "trk_pitch_pda",
+            "trk_pitch_rapt",
+            "trk_pitch_reaper",
+            "trk_pitch_shs",
+            "trk_pitch_snack",
+            "trk_pitch_spinet",
+            "trk_pitch_srh",
+            "trk_pitch_swiftf0",
+            "trk_pitch_swipe",
+            "trk_pitch_vat",
+            "trk_pitch_yin",
+            "trk_pitchmark_reaper",
+            "trk_praatsauce",
+            "trk_tandem"
+          ],
+          "untranslated": [
+            "lst_voice_tremor",
+            "trk_gci_vat",
+            "trk_hmpd",
+            "trk_mfcc"
+          ]
+        },
+        {
+          "name": "numFormants",
+          "group": "formants",
+          "label": {
+            "sv": "Antal formanter",
+            "en": "Number of formants"
+          },
+          "type": "integer",
+          "min": 1,
+          "max": 10,
+          "defaultRange": [
+            3,
+            5
+          ],
+          "argNames": [
+            "numFormants",
+            "number_of_formants"
+          ],
+          "functions": [
+            "trk_formant_burg",
+            "trk_formant_deepformants",
+            "trk_formant_forest",
+            "trk_formant_formantnet",
+            "trk_formant_snack",
+            "trk_praatsauce"
+          ],
+          "untranslated": []
+        },
+        {
+          "name": "maxFormantHz",
+          "group": "formants",
+          "label": {
+            "sv": "Högsta formant (Hz)",
+            "en": "Highest formant (Hz)"
+          },
+          "type": "number",
+          "min": 1000,
+          "max": 10000,
+          "defaultRange": [
+            5000,
+            5500
+          ],
+          "argNames": [
+            "maxFormantHz",
+            "maxHzFormant"
+          ],
+          "functions": [
+            "trk_formant_burg",
+            "trk_praatsauce"
+          ],
+          "untranslated": []
+        },
+        {
+          "name": "nominalF1",
+          "group": "formants",
+          "label": {
+            "sv": "Nominell F1 (Hz)",
+            "en": "Nominal F1 (Hz)"
+          },
+          "type": "number",
+          "min": 100,
+          "max": 1500,
+          "defaultRange": [
+            500,
+            500
+          ],
+          "argNames": [
+            "nominalF1"
+          ],
+          "functions": [
+            "trk_formant_forest",
+            "trk_praatsauce"
+          ],
+          "untranslated": []
+        },
+        {
+          "name": "nominalF2",
+          "group": "formants",
+          "label": {
+            "sv": "Nominell F2 (Hz)",
+            "en": "Nominal F2 (Hz)"
+          },
+          "type": "number",
+          "min": 500,
+          "max": 3500,
+          "defaultRange": [
+            1500,
+            1500
+          ],
+          "argNames": [
+            "nominalF2"
+          ],
+          "functions": [
+            "trk_praatsauce"
+          ],
+          "untranslated": []
+        },
+        {
+          "name": "nominalF3",
+          "group": "formants",
+          "label": {
+            "sv": "Nominell F3 (Hz)",
+            "en": "Nominal F3 (Hz)"
+          },
+          "type": "number",
+          "min": 1500,
+          "max": 4500,
+          "defaultRange": [
+            2500,
+            2500
+          ],
+          "argNames": [
+            "nominalF3"
+          ],
+          "functions": [
+            "trk_praatsauce"
+          ],
+          "untranslated": []
+        },
+        {
+          "name": "windowSize",
+          "group": "window",
+          "label": {
+            "sv": "Fönsterlängd (ms)",
+            "en": "Window length (ms)"
+          },
+          "type": "number",
+          "min": 1,
+          "max": 200,
+          "defaultRange": [
+            10,
+            32
+          ],
+          "argNames": [
+            "windowSize",
+            "windowLength",
+            "window_length"
+          ],
+          "functions": [
+            "trk_acf",
+            "trk_arf",
+            "trk_formant_burg",
+            "trk_formant_forest",
+            "trk_formant_snack",
+            "trk_gfmiaif",
+            "trk_lar",
+            "trk_lpc",
+            "trk_lps_spectrum",
+            "trk_mfcc",
+            "trk_pitch_crepe",
+            "trk_pitch_pda",
+            "trk_pitch_spinet",
+            "trk_pitch_yin",
+            "trk_praatsauce",
+            "trk_rfc",
+            "trk_rms",
+            "trk_spectral_moments",
+            "trk_zcr"
+          ],
+          "untranslated": [
+            "trk_formant_burg",
+            "trk_formant_snack",
+            "trk_pitch_spinet",
+            "trk_spectral_moments"
+          ]
+        },
+        {
+          "name": "windowShift",
+          "group": "window",
+          "label": {
+            "sv": "Fönstersteg (ms)",
+            "en": "Window shift (ms)"
+          },
+          "type": "number",
+          "min": 0.1,
+          "max": 100,
+          "defaultRange": [
+            5,
+            10
+          ],
+          "argNames": [
+            "windowShift",
+            "frameShift",
+            "timeStep",
+            "time_step",
+            "analysisTimeStep"
+          ],
+          "functions": [
+            "lst_dysprosody",
+            "lst_voice_tremor",
+            "trk_acf",
+            "trk_arf",
+            "trk_cepstrum",
+            "trk_cheap_trick",
+            "trk_covarep_env_te",
+            "trk_cpps",
+            "trk_css_spectrum",
+            "trk_d4c",
+            "trk_dft_spectrum",
+            "trk_formant_burg",
+            "trk_formant_cgdzp",
+            "trk_formant_deepformants",
+            "trk_formant_forest",
+            "trk_formant_formantnet",
+            "trk_formant_snack",
+            "trk_formant_tvwlp",
+            "trk_gfmiaif",
+            "trk_intensity",
+            "trk_lar",
+            "trk_lpc",
+            "trk_lps_spectrum",
+            "trk_mfcc",
+            "trk_pitch_ac",
+            "trk_pitch_cc",
+            "trk_pitch_crepe",
+            "trk_pitch_dio",
+            "trk_pitch_harvest",
+            "trk_pitch_ksv",
+            "trk_pitch_mhs",
+            "trk_pitch_pda",
+            "trk_pitch_rapt",
+            "trk_pitch_reaper",
+            "trk_pitch_shs",
+            "trk_pitch_snack",
+            "trk_pitch_spinet",
+            "trk_pitch_swipe",
+            "trk_pitch_yin",
+            "trk_pitchmark_reaper",
+            "trk_praatsauce",
+            "trk_rfc",
+            "trk_rms",
+            "trk_spectral_moments",
+            "trk_vuv",
+            "trk_zcr"
+          ],
+          "untranslated": [
+            "lst_voice_tremor",
+            "trk_covarep_env_te",
+            "trk_cpps",
+            "trk_formant_burg",
+            "trk_formant_cgdzp",
+            "trk_intensity",
+            "trk_pitch_ac",
+            "trk_pitch_cc",
+            "trk_pitch_shs",
+            "trk_pitch_spinet",
+            "trk_spectral_moments",
+            "trk_vuv"
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "name": "trk_pitch_swipe",
+          "args": [
+            {
+              "name": "voicing_threshold",
+              "type": "number",
+              "default": 0.3,
+              "note": {
+                "sv": "tröskeln betyder olika saker i olika algoritmer",
+                "en": "the threshold means different things in different algorithms"
+              }
+            }
+          ]
+        }
+      ],
+      "vocabularies": {
+        "environment": [
+          {
+            "value": "studio",
+            "label": {
+              "sv": "Studio",
+              "en": "Studio"
+            }
+          },
+          {
+            "value": "field",
+            "label": {
+              "sv": "Fält",
+              "en": "Field"
+            }
+          },
+          {
+            "value": "public place",
+            "label": {
+              "sv": "Offentlig plats",
+              "en": "Public place"
+            }
+          },
+          {
+            "value": "private place",
+            "label": {
+              "sv": "Privat plats",
+              "en": "Private place"
+            }
+          },
+          {
+            "value": "vehicle",
+            "label": {
+              "sv": "Fordon",
+              "en": "Vehicle"
+            }
+          },
+          {
+            "value": "unknown",
+            "label": {
+              "sv": "Okänd",
+              "en": "Unknown"
+            }
+          },
+          {
+            "value": "unspecified",
+            "label": {
+              "sv": "Ospecificerad",
+              "en": "Unspecified"
+            }
+          },
+          {
+            "value": "home/office",
+            "label": {
+              "sv": "Hem/kontor",
+              "en": "Home/office"
+            }
+          },
+          {
+            "value": "other",
+            "label": {
+              "sv": "Annan",
+              "en": "Other"
+            }
+          }
+        ],
+        "acousticBackground": [
+          {
+            "value": "quiet",
+            "label": {
+              "sv": "Tyst",
+              "en": "Quiet"
+            }
+          },
+          {
+            "value": "crosstalk",
+            "label": {
+              "sv": "Överhörning",
+              "en": "Crosstalk"
+            }
+          },
+          {
+            "value": "cocktail party",
+            "label": {
+              "sv": "Sorl",
+              "en": "Cocktail party"
+            }
+          },
+          {
+            "value": "stationary noise",
+            "label": {
+              "sv": "Jämnt buller",
+              "en": "Stationary noise"
+            }
+          },
+          {
+            "value": "transient noise",
+            "label": {
+              "sv": "Tillfälligt buller",
+              "en": "Transient noise"
+            }
+          },
+          {
+            "value": "unknown",
+            "label": {
+              "sv": "Okänd",
+              "en": "Unknown"
+            }
+          },
+          {
+            "value": "unspecified",
+            "label": {
+              "sv": "Ospecificerad",
+              "en": "Unspecified"
+            }
+          },
+          {
+            "value": "nature",
+            "label": {
+              "sv": "Natur",
+              "en": "Nature"
+            }
+          },
+          {
+            "value": "other",
+            "label": {
+              "sv": "Annan",
+              "en": "Other"
+            }
+          }
+        ],
+        "sex": [
+          {
+            "value": "Male",
+            "label": {
+              "sv": "Man",
+              "en": "Male"
+            }
+          },
+          {
+            "value": "Female",
+            "label": {
+              "sv": "Kvinna",
+              "en": "Female"
+            }
+          },
+          {
+            "value": "N/A",
+            "label": {
+              "sv": "Ej tillämpligt",
+              "en": "Not applicable"
+            }
+          },
+          {
+            "value": "Unknown",
+            "label": {
+              "sv": "Okänt",
+              "en": "Unknown"
+            }
+          },
+          {
+            "value": "Unspecified",
+            "label": {
+              "sv": "Ospecificerat",
+              "en": "Unspecified"
+            }
+          }
+        ],
+        "planningType": [
+          {
+            "value": "Unknown",
+            "label": {
+              "sv": "Okänd",
+              "en": "Unknown"
+            }
+          },
+          {
+            "value": "Unspecified",
+            "label": {
+              "sv": "Ospecificerad",
+              "en": "Unspecified"
+            }
+          },
+          {
+            "value": "spontaneous",
+            "label": {
+              "sv": "Spontan",
+              "en": "Spontaneous"
+            }
+          },
+          {
+            "value": "semi-spontaneous",
+            "label": {
+              "sv": "Halvspontan",
+              "en": "Semi-spontaneous"
+            }
+          },
+          {
+            "value": "planned",
+            "label": {
+              "sv": "Planerad",
+              "en": "Planned"
+            }
+          }
+        ],
+        "captureDevice": [
+          {
+            "value": "microphone",
+            "label": {
+              "sv": "Mikrofon",
+              "en": "Microphone"
+            }
+          },
+          {
+            "value": "close microphone",
+            "label": {
+              "sv": "Närmikrofon",
+              "en": "Close microphone"
+            }
+          },
+          {
+            "value": "far-field microphone",
+            "label": {
+              "sv": "Fjärrmikrofon",
+              "en": "Far-field microphone"
+            }
+          },
+          {
+            "value": "telephone",
+            "label": {
+              "sv": "Telefon",
+              "en": "Telephone"
+            }
+          },
+          {
+            "value": "video analog",
+            "label": {
+              "sv": "Analog video",
+              "en": "Analogue video"
+            }
+          },
+          {
+            "value": "video digital",
+            "label": {
+              "sv": "Digital video",
+              "en": "Digital video"
+            }
+          },
+          {
+            "value": "photo analog",
+            "label": {
+              "sv": "Analogt foto",
+              "en": "Analogue photo"
+            }
+          },
+          {
+            "value": "photo digital",
+            "label": {
+              "sv": "Digitalt foto",
+              "en": "Digital photo"
+            }
+          },
+          {
+            "value": "scanner",
+            "label": {
+              "sv": "Skanner",
+              "en": "Scanner"
+            }
+          },
+          {
+            "value": "unknown",
+            "label": {
+              "sv": "Okänd",
+              "en": "Unknown"
+            }
+          },
+          {
+            "value": "other",
+            "label": {
+              "sv": "Annan",
+              "en": "Other"
+            }
+          },
+          {
+            "value": "unspecified",
+            "label": {
+              "sv": "Ospecificerad",
+              "en": "Unspecified"
+            }
+          },
+          {
+            "value": "non-invasive electrode",
+            "label": {
+              "sv": "Icke-invasiv elektrod",
+              "en": "Non-invasive electrode"
+            }
+          },
+          {
+            "value": "invasive electrode",
+            "label": {
+              "sv": "Invasiv elektrod",
+              "en": "Invasive electrode"
+            }
+          },
+          {
+            "value": "ultrasound",
+            "label": {
+              "sv": "Ultraljud",
+              "en": "Ultrasound"
+            }
+          },
+          {
+            "value": "x-ray",
+            "label": {
+              "sv": "Röntgen",
+              "en": "X-ray"
+            }
+          },
+          {
+            "value": "magnetic resonance imaging",
+            "label": {
+              "sv": "Magnetkamera (MR)",
+              "en": "Magnetic resonance imaging"
+            }
+          },
+          {
+            "value": "electromagnetic articulography",
+            "label": {
+              "sv": "Elektromagnetisk artikulografi",
+              "en": "Electromagnetic articulography"
+            }
+          },
+          {
+            "value": "electropalatograph",
+            "label": {
+              "sv": "Elektropalatograf",
+              "en": "Electropalatograph"
+            }
+          },
+          {
+            "value": "laryngograph",
+            "label": {
+              "sv": "Laryngograf",
+              "en": "Laryngograph"
+            }
+          },
+          {
+            "value": "endoscope",
+            "label": {
+              "sv": "Endoskop",
+              "en": "Endoscope"
+            }
+          },
+          {
+            "value": "larynx microphone",
+            "label": {
+              "sv": "Larynxmikrofon",
+              "en": "Larynx microphone"
+            }
+          },
+          {
+            "value": "eye tracker",
+            "label": {
+              "sv": "Ögonrörelsemätare",
+              "en": "Eye tracker"
+            }
+          },
+          {
+            "value": "electromyography",
+            "label": {
+              "sv": "Elektromyografi",
+              "en": "Electromyography"
+            }
+          },
+          {
+            "value": "motion capture",
+            "label": {
+              "sv": "Rörelseinspelning",
+              "en": "Motion capture"
+            }
+          }
+        ],
+        "language": [
+          {
+            "value": "eng",
+            "label": {
+              "sv": "Engelska",
+              "en": "English"
+            }
+          },
+          {
+            "value": "swe",
+            "label": {
+              "sv": "Svenska",
+              "en": "Swedish"
+            }
+          },
+          {
+            "value": "sme",
+            "label": {
+              "sv": "Nordsamiska",
+              "en": "Northern Sami"
+            }
+          },
+          {
+            "value": "und",
+            "label": {
+              "sv": "Obestämt",
+              "en": "Undetermined"
+            }
+          }
+        ],
+        "country": [
+          {
+            "value": "SE",
+            "label": {
+              "sv": "Sverige",
+              "en": "Sweden"
+            }
+          },
+          {
+            "value": "AU",
+            "label": {
+              "sv": "Australien",
+              "en": "Australia"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

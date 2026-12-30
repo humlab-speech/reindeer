@@ -1,0 +1,17 @@
+{
+  "request": {
+    "id": 1,
+    "type": "OPENARTIC",
+    "payload": {
+      "session": "0000",
+      "bundle": "msajc003"
+    }
+  },
+  "reply": {
+    "id": 1,
+    "ok": true,
+    "data": {
+      "url": "$url"
+    }
+  }
+}

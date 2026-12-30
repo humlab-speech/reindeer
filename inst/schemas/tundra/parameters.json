@@ -1,0 +1,397 @@
+{
+  "parameters": [
+    {
+      "name": "minF",
+      "group": "f0",
+      "label": {
+        "sv": "F0-golv (Hz)",
+        "en": "F0 floor (Hz)"
+      },
+      "type": "number",
+      "min": 1,
+      "max": 1000,
+      "defaultRange": [
+        20,
+        75
+      ],
+      "argNames": [
+        "minF",
+        "minimum_f0",
+        "f0_floor",
+        "f0_min",
+        "f0min",
+        "fmin",
+        "minimal_f0_frequency",
+        "minPitch"
+      ],
+      "functions": [
+        "lst_dysprosody",
+        "lst_voice_report",
+        "lst_voice_tremor",
+        "lst_voxit",
+        "trk_cheap_trick",
+        "trk_cpps",
+        "trk_d4c",
+        "trk_gci_vat",
+        "trk_hmpd",
+        "trk_intensity",
+        "trk_mfcc",
+        "trk_pitch_ac",
+        "trk_pitch_cc",
+        "trk_pitch_crepe",
+        "trk_pitch_dio",
+        "trk_pitch_harvest",
+        "trk_pitch_ksv",
+        "trk_pitch_mhs",
+        "trk_pitch_pda",
+        "trk_pitch_rapt",
+        "trk_pitch_reaper",
+        "trk_pitch_shs",
+        "trk_pitch_snack",
+        "trk_pitch_srh",
+        "trk_pitch_swiftf0",
+        "trk_pitch_swipe",
+        "trk_pitch_vat",
+        "trk_pitch_yin",
+        "trk_pitchmark_reaper",
+        "trk_praatsauce",
+        "trk_tandem"
+      ],
+      "untranslated": [
+        "lst_voice_tremor",
+        "trk_gci_vat",
+        "trk_hmpd",
+        "trk_intensity",
+        "trk_mfcc"
+      ]
+    },
+    {
+      "name": "maxF",
+      "group": "f0",
+      "label": {
+        "sv": "F0-tak (Hz)",
+        "en": "F0 ceiling (Hz)"
+      },
+      "type": "number",
+      "min": 50,
+      "max": 2000,
+      "defaultRange": [
+        200,
+        800
+      ],
+      "argNames": [
+        "maxF",
+        "maximum_f0",
+        "f0_max",
+        "f0max",
+        "fmax",
+        "maxPitch"
+      ],
+      "functions": [
+        "lst_dysprosody",
+        "lst_voice_report",
+        "lst_voice_tremor",
+        "lst_voxit",
+        "trk_cheap_trick",
+        "trk_cpps",
+        "trk_d4c",
+        "trk_gci_vat",
+        "trk_hmpd",
+        "trk_mfcc",
+        "trk_pitch_ac",
+        "trk_pitch_cc",
+        "trk_pitch_crepe",
+        "trk_pitch_dio",
+        "trk_pitch_harvest",
+        "trk_pitch_ksv",
+        "trk_pitch_mhs",
+        "trk_pitch_pda",
+        "trk_pitch_rapt",
+        "trk_pitch_reaper",
+        "trk_pitch_shs",
+        "trk_pitch_snack",
+        "trk_pitch_spinet",
+        "trk_pitch_srh",
+        "trk_pitch_swiftf0",
+        "trk_pitch_swipe",
+        "trk_pitch_vat",
+        "trk_pitch_yin",
+        "trk_pitchmark_reaper",
+        "trk_praatsauce",
+        "trk_tandem"
+      ],
+      "untranslated": [
+        "lst_voice_tremor",
+        "trk_gci_vat",
+        "trk_hmpd",
+        "trk_mfcc"
+      ]
+    },
+    {
+      "name": "numFormants",
+      "group": "formants",
+      "label": {
+        "sv": "Antal formanter",
+        "en": "Number of formants"
+      },
+      "type": "integer",
+      "min": 1,
+      "max": 10,
+      "defaultRange": [
+        3,
+        5
+      ],
+      "argNames": [
+        "numFormants",
+        "number_of_formants"
+      ],
+      "functions": [
+        "trk_formant_burg",
+        "trk_formant_deepformants",
+        "trk_formant_forest",
+        "trk_formant_formantnet",
+        "trk_formant_snack",
+        "trk_praatsauce"
+      ],
+      "untranslated": []
+    },
+    {
+      "name": "maxFormantHz",
+      "group": "formants",
+      "label": {
+        "sv": "Högsta formant (Hz)",
+        "en": "Highest formant (Hz)"
+      },
+      "type": "number",
+      "min": 1000,
+      "max": 10000,
+      "defaultRange": [
+        5000,
+        5500
+      ],
+      "argNames": [
+        "maxFormantHz",
+        "maxHzFormant"
+      ],
+      "functions": [
+        "trk_formant_burg",
+        "trk_praatsauce"
+      ],
+      "untranslated": []
+    },
+    {
+      "name": "nominalF1",
+      "group": "formants",
+      "label": {
+        "sv": "Nominell F1 (Hz)",
+        "en": "Nominal F1 (Hz)"
+      },
+      "type": "number",
+      "min": 100,
+      "max": 1500,
+      "defaultRange": [
+        500,
+        500
+      ],
+      "argNames": [
+        "nominalF1"
+      ],
+      "functions": [
+        "trk_formant_forest",
+        "trk_praatsauce"
+      ],
+      "untranslated": []
+    },
+    {
+      "name": "nominalF2",
+      "group": "formants",
+      "label": {
+        "sv": "Nominell F2 (Hz)",
+        "en": "Nominal F2 (Hz)"
+      },
+      "type": "number",
+      "min": 500,
+      "max": 3500,
+      "defaultRange": [
+        1500,
+        1500
+      ],
+      "argNames": [
+        "nominalF2"
+      ],
+      "functions": [
+        "trk_praatsauce"
+      ],
+      "untranslated": []
+    },
+    {
+      "name": "nominalF3",
+      "group": "formants",
+      "label": {
+        "sv": "Nominell F3 (Hz)",
+        "en": "Nominal F3 (Hz)"
+      },
+      "type": "number",
+      "min": 1500,
+      "max": 4500,
+      "defaultRange": [
+        2500,
+        2500
+      ],
+      "argNames": [
+        "nominalF3"
+      ],
+      "functions": [
+        "trk_praatsauce"
+      ],
+      "untranslated": []
+    },
+    {
+      "name": "windowSize",
+      "group": "window",
+      "label": {
+        "sv": "Fönsterlängd (ms)",
+        "en": "Window length (ms)"
+      },
+      "type": "number",
+      "min": 1,
+      "max": 200,
+      "defaultRange": [
+        10,
+        32
+      ],
+      "argNames": [
+        "windowSize",
+        "windowLength",
+        "window_length"
+      ],
+      "functions": [
+        "trk_acf",
+        "trk_arf",
+        "trk_formant_burg",
+        "trk_formant_forest",
+        "trk_formant_snack",
+        "trk_gfmiaif",
+        "trk_lar",
+        "trk_lpc",
+        "trk_lps_spectrum",
+        "trk_mfcc",
+        "trk_pitch_crepe",
+        "trk_pitch_pda",
+        "trk_pitch_spinet",
+        "trk_pitch_yin",
+        "trk_praatsauce",
+        "trk_rfc",
+        "trk_rms",
+        "trk_spectral_moments",
+        "trk_zcr"
+      ],
+      "untranslated": [
+        "trk_formant_burg",
+        "trk_formant_snack",
+        "trk_pitch_spinet",
+        "trk_spectral_moments"
+      ]
+    },
+    {
+      "name": "windowShift",
+      "group": "window",
+      "label": {
+        "sv": "Fönstersteg (ms)",
+        "en": "Window shift (ms)"
+      },
+      "type": "number",
+      "min": 0.1,
+      "max": 100,
+      "defaultRange": [
+        5,
+        10
+      ],
+      "argNames": [
+        "windowShift",
+        "frameShift",
+        "timeStep",
+        "time_step",
+        "analysisTimeStep"
+      ],
+      "functions": [
+        "lst_dysprosody",
+        "lst_voice_tremor",
+        "trk_acf",
+        "trk_arf",
+        "trk_cepstrum",
+        "trk_cheap_trick",
+        "trk_covarep_env_te",
+        "trk_cpps",
+        "trk_css_spectrum",
+        "trk_d4c",
+        "trk_dft_spectrum",
+        "trk_formant_burg",
+        "trk_formant_cgdzp",
+        "trk_formant_deepformants",
+        "trk_formant_forest",
+        "trk_formant_formantnet",
+        "trk_formant_snack",
+        "trk_formant_tvwlp",
+        "trk_gfmiaif",
+        "trk_intensity",
+        "trk_lar",
+        "trk_lpc",
+        "trk_lps_spectrum",
+        "trk_mfcc",
+        "trk_pitch_ac",
+        "trk_pitch_cc",
+        "trk_pitch_crepe",
+        "trk_pitch_dio",
+        "trk_pitch_harvest",
+        "trk_pitch_ksv",
+        "trk_pitch_mhs",
+        "trk_pitch_pda",
+        "trk_pitch_rapt",
+        "trk_pitch_reaper",
+        "trk_pitch_shs",
+        "trk_pitch_snack",
+        "trk_pitch_spinet",
+        "trk_pitch_swipe",
+        "trk_pitch_yin",
+        "trk_pitchmark_reaper",
+        "trk_praatsauce",
+        "trk_rfc",
+        "trk_rms",
+        "trk_spectral_moments",
+        "trk_vuv",
+        "trk_zcr"
+      ],
+      "untranslated": [
+        "lst_voice_tremor",
+        "trk_covarep_env_te",
+        "trk_cpps",
+        "trk_formant_burg",
+        "trk_formant_cgdzp",
+        "trk_intensity",
+        "trk_pitch_ac",
+        "trk_pitch_cc",
+        "trk_pitch_shs",
+        "trk_pitch_spinet",
+        "trk_spectral_moments",
+        "trk_vuv"
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "trk_pitch_swipe",
+      "args": [
+        {
+          "name": "voicing_threshold",
+          "type": "number",
+          "default": 0.3,
+          "note": {
+            "sv": "tröskeln betyder olika saker i olika algoritmer",
+            "en": "the threshold means different things in different algorithms"
+          }
+        }
+      ]
+    }
+  ]
+}

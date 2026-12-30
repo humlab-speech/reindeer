@@ -1,0 +1,55 @@
+{
+  "request": {
+    "id": 1,
+    "type": "PREVIEW",
+    "payload": {
+      "changes": [
+        {
+          "scope": {
+            "level": "database"
+          },
+          "path": [
+            "dsp",
+            "minF"
+          ],
+          "op": "set",
+          "value": 75
+        }
+      ]
+    }
+  },
+  "reply": {
+    "id": 1,
+    "ok": true,
+    "data": {
+      "effects": [
+        {
+          "path": [
+            "dsp",
+            "minF"
+          ],
+          "changed": 6,
+          "to": 75,
+          "from": [
+            {
+              "value": 66,
+              "origin": "norm",
+              "count": 6
+            }
+          ],
+          "kept": [
+            {
+              "scope": {
+                "level": "bundle",
+                "session": "0000",
+                "bundle": "msajc003"
+              },
+              "value": 80
+            }
+          ]
+        }
+      ],
+      "errors": []
+    }
+  }
+}

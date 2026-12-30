@@ -1,0 +1,199 @@
+{
+  "request": {
+    "id": 1,
+    "type": "SAVEMETADATA",
+    "payload": {
+      "changes": [
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc015"
+          },
+          "path": [
+            "Environment"
+          ],
+          "op": "set",
+          "value": "attic"
+        },
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc015"
+          },
+          "path": [
+            "Age"
+          ],
+          "op": "set",
+          "value": "thirty"
+        },
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc015"
+          },
+          "path": [
+            "Description"
+          ],
+          "op": "set",
+          "value": "One recording"
+        },
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc015"
+          },
+          "path": [
+            "dsp",
+            "minF"
+          ],
+          "op": "set",
+          "value": 5000
+        },
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc015"
+          },
+          "path": [
+            "dsp",
+            "beginTime"
+          ],
+          "op": "set",
+          "value": 0.5
+        },
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc015"
+          },
+          "path": [
+            "dsp",
+            "functions",
+            "trk_pitch_swipe",
+            "beginTime"
+          ],
+          "op": "set",
+          "value": 0.5
+        },
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc015"
+          },
+          "path": [
+            "dsp",
+            "maxF"
+          ],
+          "op": "reset"
+        }
+      ],
+      "files": [
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc015"
+          },
+          "file": "0000_ses/msajc015_bndl/METADATA.json",
+          "hash": "$hash"
+        }
+      ]
+    }
+  },
+  "reply": {
+    "id": 1,
+    "ok": false,
+    "error": {
+      "code": "VALIDATION",
+      "message": "$text",
+      "details": {
+        "errors": [
+          {
+            "scope": {
+              "level": "bundle",
+              "session": "0000",
+              "bundle": "msajc015"
+            },
+            "path": [
+              "Environment"
+            ],
+            "message": "$text",
+            "code": "vocabulary"
+          },
+          {
+            "scope": {
+              "level": "bundle",
+              "session": "0000",
+              "bundle": "msajc015"
+            },
+            "path": [
+              "Age"
+            ],
+            "message": "$text",
+            "code": "type"
+          },
+          {
+            "scope": {
+              "level": "bundle",
+              "session": "0000",
+              "bundle": "msajc015"
+            },
+            "path": [
+              "Description"
+            ],
+            "message": "$text",
+            "code": "level"
+          },
+          {
+            "scope": {
+              "level": "bundle",
+              "session": "0000",
+              "bundle": "msajc015"
+            },
+            "path": [
+              "dsp",
+              "minF"
+            ],
+            "message": "$text",
+            "code": "range"
+          },
+          {
+            "scope": {
+              "level": "bundle",
+              "session": "0000",
+              "bundle": "msajc015"
+            },
+            "path": [
+              "dsp",
+              "beginTime"
+            ],
+            "message": "$text",
+            "code": "unknownKey"
+          },
+          {
+            "scope": {
+              "level": "bundle",
+              "session": "0000",
+              "bundle": "msajc015"
+            },
+            "path": [
+              "dsp",
+              "functions",
+              "trk_pitch_swipe",
+              "beginTime"
+            ],
+            "message": "$text",
+            "code": "notAllowed"
+          }
+        ]
+      }
+    }
+  }
+}

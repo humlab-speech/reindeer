@@ -1,0 +1,19 @@
+{
+  "request": {
+    "id": 1,
+    "type": "GETMEDIA",
+    "payload": {
+      "session": "0000",
+      "bundle": "msajc999"
+    }
+  },
+  "reply": {
+    "id": 1,
+    "ok": false,
+    "error": {
+      "code": "NOT_FOUND",
+      "message": "$text",
+      "details": {}
+    }
+  }
+}
