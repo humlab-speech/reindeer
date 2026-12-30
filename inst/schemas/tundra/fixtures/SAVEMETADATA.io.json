@@ -1,0 +1,92 @@
+{
+  "given": {
+    "failWrite": [
+      {
+        "level": "session",
+        "session": "0000"
+      }
+    ]
+  },
+  "request": {
+    "id": 1,
+    "type": "SAVEMETADATA",
+    "payload": {
+      "changes": [
+        {
+          "scope": {
+            "level": "session",
+            "session": "0000"
+          },
+          "path": [
+            "recording",
+            "date"
+          ],
+          "op": "set",
+          "value": "2026-11-18"
+        },
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc015"
+          },
+          "path": [
+            "Environment"
+          ],
+          "op": "set",
+          "value": "studio"
+        }
+      ],
+      "files": [
+        {
+          "scope": {
+            "level": "session",
+            "session": "0000"
+          },
+          "file": "0000_ses/METADATA.json",
+          "hash": "$hash"
+        },
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc015"
+          },
+          "file": "0000_ses/msajc015_bndl/METADATA.json",
+          "hash": "$hash"
+        }
+      ]
+    }
+  },
+  "reply": {
+    "id": 1,
+    "ok": false,
+    "error": {
+      "code": "IO",
+      "message": "$text",
+      "details": {
+        "written": [
+          {
+            "scope": {
+              "level": "bundle",
+              "session": "0000",
+              "bundle": "msajc015"
+            },
+            "file": "0000_ses/msajc015_bndl/METADATA.json",
+            "hash": "$hash"
+          }
+        ],
+        "notWritten": [
+          {
+            "scope": {
+              "level": "session",
+              "session": "0000"
+            },
+            "file": "0000_ses/METADATA.json",
+            "hash": "$hash"
+          }
+        ]
+      }
+    }
+  }
+}

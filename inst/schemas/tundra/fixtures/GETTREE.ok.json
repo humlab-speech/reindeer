@@ -1,0 +1,55 @@
+{
+  "request": {
+    "id": 1,
+    "type": "GETTREE",
+    "payload": {}
+  },
+  "reply": {
+    "id": 1,
+    "ok": true,
+    "data": {
+      "sessions": [
+        {
+          "name": "0000",
+          "bundles": [
+            {
+              "name": "msajc003",
+              "missing": 1,
+              "ownDsp": true
+            },
+            {
+              "name": "msajc010",
+              "missing": 0,
+              "ownDsp": false
+            },
+            {
+              "name": "msajc012",
+              "missing": 0,
+              "ownDsp": false
+            },
+            {
+              "name": "msajc015",
+              "missing": 2,
+              "ownDsp": true
+            },
+            {
+              "name": "msajc022",
+              "missing": 2,
+              "ownDsp": false
+            },
+            {
+              "name": "msajc023",
+              "missing": 2,
+              "ownDsp": false
+            },
+            {
+              "name": "msajc057",
+              "missing": 2,
+              "ownDsp": false
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

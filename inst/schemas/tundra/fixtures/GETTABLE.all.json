@@ -1,0 +1,448 @@
+{
+  "request": {
+    "id": 1,
+    "type": "GETTABLE",
+    "payload": {
+      "columns": [
+        [
+          "Speaker"
+        ],
+        [
+          "Gender"
+        ],
+        [
+          "Age"
+        ],
+        [
+          "Language"
+        ],
+        [
+          "recording",
+          "date"
+        ],
+        [
+          "Environment"
+        ],
+        [
+          "recording",
+          "equipment"
+        ],
+        [
+          "dsp",
+          "minF"
+        ],
+        [
+          "dsp",
+          "maxF"
+        ]
+      ],
+      "changes": [
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc015"
+          },
+          "path": [
+            "Environment"
+          ],
+          "op": "set",
+          "value": "studio"
+        }
+      ],
+      "filter": "",
+      "incompleteOnly": false,
+      "offset": 0,
+      "limit": 200
+    }
+  },
+  "reply": {
+    "id": 1,
+    "ok": true,
+    "data": {
+      "total": 7,
+      "levels": [
+        {
+          "scope": {
+            "level": "database"
+          },
+          "file": "METADATA.json",
+          "hash": "$hash",
+          "duration": null,
+          "missing": 3,
+          "cells": [
+            null,
+            {
+              "value": "Male",
+              "origin": "database"
+            },
+            {
+              "value": 35,
+              "origin": "database"
+            },
+            null,
+            null,
+            null,
+            null,
+            {
+              "value": 66,
+              "origin": "norm"
+            },
+            {
+              "value": 311,
+              "origin": "norm"
+            }
+          ]
+        },
+        {
+          "scope": {
+            "level": "session",
+            "session": "0000"
+          },
+          "file": "0000_ses/METADATA.json",
+          "hash": "$hash",
+          "duration": null,
+          "missing": 2,
+          "cells": [
+            {
+              "value": "AE-M1",
+              "origin": "session"
+            },
+            {
+              "value": "Male",
+              "origin": "database"
+            },
+            {
+              "value": 35,
+              "origin": "database"
+            },
+            {
+              "value": "eng",
+              "origin": "session"
+            },
+            null,
+            null,
+            null,
+            {
+              "value": 66,
+              "origin": "norm"
+            },
+            {
+              "value": 311,
+              "origin": "norm"
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc003"
+          },
+          "file": "0000_ses/msajc003_bndl/METADATA.json",
+          "hash": "$hash",
+          "duration": 2.90445,
+          "missing": 1,
+          "cells": [
+            {
+              "value": "AE-M1",
+              "origin": "session"
+            },
+            {
+              "value": "Male",
+              "origin": "database"
+            },
+            {
+              "value": 35,
+              "origin": "database"
+            },
+            {
+              "value": "eng",
+              "origin": "session"
+            },
+            null,
+            {
+              "value": "studio",
+              "origin": "bundle"
+            },
+            {
+              "value": "close microphone",
+              "origin": "bundle"
+            },
+            {
+              "value": 80,
+              "origin": "bundle"
+            },
+            {
+              "value": 311,
+              "origin": "norm"
+            }
+          ]
+        },
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc010"
+          },
+          "file": "0000_ses/msajc010_bndl/METADATA.json",
+          "hash": "$hash",
+          "duration": 3.054,
+          "missing": 0,
+          "cells": [
+            {
+              "value": "AE-M1",
+              "origin": "session"
+            },
+            {
+              "value": "Male",
+              "origin": "database"
+            },
+            {
+              "value": 35,
+              "origin": "database"
+            },
+            {
+              "value": "eng",
+              "origin": "session"
+            },
+            {
+              "value": "2026-11-18",
+              "origin": "bundle"
+            },
+            {
+              "value": "studio",
+              "origin": "bundle"
+            },
+            {
+              "value": "close microphone",
+              "origin": "bundle"
+            },
+            {
+              "value": 66,
+              "origin": "norm"
+            },
+            {
+              "value": 311,
+              "origin": "norm"
+            }
+          ]
+        },
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc012"
+          },
+          "file": "0000_ses/msajc012_bndl/METADATA.json",
+          "hash": "$hash",
+          "duration": 2.99235,
+          "missing": 0,
+          "cells": [
+            {
+              "value": "AE-M1",
+              "origin": "session"
+            },
+            {
+              "value": "Male",
+              "origin": "database"
+            },
+            {
+              "value": 35,
+              "origin": "database"
+            },
+            {
+              "value": "eng",
+              "origin": "session"
+            },
+            {
+              "value": "2026-11-18",
+              "origin": "bundle"
+            },
+            {
+              "value": "studio",
+              "origin": "bundle"
+            },
+            {
+              "value": "close microphone",
+              "origin": "bundle"
+            },
+            {
+              "value": 66,
+              "origin": "norm"
+            },
+            {
+              "value": 311,
+              "origin": "norm"
+            }
+          ]
+        },
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc015"
+          },
+          "file": "0000_ses/msajc015_bndl/METADATA.json",
+          "hash": "$hash",
+          "duration": 3.75685,
+          "missing": 1,
+          "cells": [
+            {
+              "value": "AE-M1",
+              "origin": "session"
+            },
+            {
+              "value": "Male",
+              "origin": "database"
+            },
+            {
+              "value": 35,
+              "origin": "database"
+            },
+            {
+              "value": "eng",
+              "origin": "session"
+            },
+            null,
+            {
+              "value": "studio",
+              "origin": "bundle"
+            },
+            null,
+            {
+              "value": 66,
+              "origin": "norm"
+            },
+            {
+              "value": 280,
+              "origin": "bundle"
+            }
+          ]
+        },
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc022"
+          },
+          "file": "0000_ses/msajc022_bndl/METADATA.json",
+          "hash": null,
+          "duration": 2.76955,
+          "missing": 2,
+          "cells": [
+            {
+              "value": "AE-M1",
+              "origin": "session"
+            },
+            {
+              "value": "Male",
+              "origin": "database"
+            },
+            {
+              "value": 35,
+              "origin": "database"
+            },
+            {
+              "value": "eng",
+              "origin": "session"
+            },
+            null,
+            null,
+            null,
+            {
+              "value": 66,
+              "origin": "norm"
+            },
+            {
+              "value": 311,
+              "origin": "norm"
+            }
+          ]
+        },
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc023"
+          },
+          "file": "0000_ses/msajc023_bndl/METADATA.json",
+          "hash": null,
+          "duration": 2.8542,
+          "missing": 2,
+          "cells": [
+            {
+              "value": "AE-M1",
+              "origin": "session"
+            },
+            {
+              "value": "Male",
+              "origin": "database"
+            },
+            {
+              "value": 35,
+              "origin": "database"
+            },
+            {
+              "value": "eng",
+              "origin": "session"
+            },
+            null,
+            null,
+            null,
+            {
+              "value": 66,
+              "origin": "norm"
+            },
+            {
+              "value": 311,
+              "origin": "norm"
+            }
+          ]
+        },
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc057"
+          },
+          "file": "0000_ses/msajc057_bndl/METADATA.json",
+          "hash": null,
+          "duration": 3.09495,
+          "missing": 2,
+          "cells": [
+            {
+              "value": "AE-M1",
+              "origin": "session"
+            },
+            {
+              "value": "Male",
+              "origin": "database"
+            },
+            {
+              "value": 35,
+              "origin": "database"
+            },
+            {
+              "value": "eng",
+              "origin": "session"
+            },
+            null,
+            null,
+            null,
+            {
+              "value": 66,
+              "origin": "norm"
+            },
+            {
+              "value": 311,
+              "origin": "norm"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

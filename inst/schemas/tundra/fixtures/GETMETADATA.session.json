@@ -1,0 +1,485 @@
+{
+  "request": {
+    "id": 1,
+    "type": "GETMETADATA",
+    "payload": {
+      "scope": {
+        "level": "session",
+        "session": "0000"
+      },
+      "changes": []
+    }
+  },
+  "reply": {
+    "id": 1,
+    "ok": true,
+    "data": {
+      "scope": {
+        "level": "session",
+        "session": "0000"
+      },
+      "file": "0000_ses/METADATA.json",
+      "hash": "$hash",
+      "entries": [
+        {
+          "path": [
+            "AcousticBackground"
+          ],
+          "value": "quiet",
+          "origin": "session"
+        },
+        {
+          "path": [
+            "Age"
+          ],
+          "value": 35,
+          "origin": "database"
+        },
+        {
+          "path": [
+            "Dialect"
+          ],
+          "value": "Australian English",
+          "origin": "session"
+        },
+        {
+          "path": [
+            "Gender"
+          ],
+          "value": "Male",
+          "origin": "database"
+        },
+        {
+          "path": [
+            "Keywords"
+          ],
+          "value": [
+            "fieldwork"
+          ],
+          "origin": "database"
+        },
+        {
+          "path": [
+            "Language"
+          ],
+          "value": "eng",
+          "origin": "session"
+        },
+        {
+          "path": [
+            "Speaker"
+          ],
+          "value": "AE-M1",
+          "origin": "session"
+        },
+        {
+          "path": [
+            "dsp",
+            "windowShift"
+          ],
+          "value": 5,
+          "origin": "session"
+        },
+        {
+          "path": [
+            "recording",
+            "location"
+          ],
+          "value": "Umeå",
+          "origin": "database"
+        }
+      ],
+      "reach": [
+        {
+          "path": [
+            "AcousticBackground"
+          ],
+          "total": 7,
+          "inheriting": 7,
+          "missing": 0,
+          "own": []
+        },
+        {
+          "path": [
+            "Age"
+          ],
+          "total": 7,
+          "inheriting": 7,
+          "missing": 0,
+          "own": []
+        },
+        {
+          "path": [
+            "Content",
+            "Genre"
+          ],
+          "total": 7,
+          "inheriting": 0,
+          "missing": 7,
+          "own": []
+        },
+        {
+          "path": [
+            "Content",
+            "PlanningType"
+          ],
+          "total": 7,
+          "inheriting": 0,
+          "missing": 7,
+          "own": []
+        },
+        {
+          "path": [
+            "Content",
+            "Task"
+          ],
+          "total": 7,
+          "inheriting": 0,
+          "missing": 7,
+          "own": []
+        },
+        {
+          "path": [
+            "Dialect"
+          ],
+          "total": 7,
+          "inheriting": 7,
+          "missing": 0,
+          "own": []
+        },
+        {
+          "path": [
+            "Education"
+          ],
+          "total": 7,
+          "inheriting": 0,
+          "missing": 7,
+          "own": []
+        },
+        {
+          "path": [
+            "Environment"
+          ],
+          "total": 7,
+          "inheriting": 0,
+          "missing": 4,
+          "own": [
+            {
+              "scope": {
+                "level": "bundle",
+                "session": "0000",
+                "bundle": "msajc003"
+              },
+              "file": "0000_ses/msajc003_bndl/METADATA.json",
+              "hash": "$hash",
+              "value": "studio"
+            },
+            {
+              "scope": {
+                "level": "bundle",
+                "session": "0000",
+                "bundle": "msajc010"
+              },
+              "file": "0000_ses/msajc010_bndl/METADATA.json",
+              "hash": "$hash",
+              "value": "studio"
+            },
+            {
+              "scope": {
+                "level": "bundle",
+                "session": "0000",
+                "bundle": "msajc012"
+              },
+              "file": "0000_ses/msajc012_bndl/METADATA.json",
+              "hash": "$hash",
+              "value": "studio"
+            }
+          ]
+        },
+        {
+          "path": [
+            "Gender"
+          ],
+          "total": 7,
+          "inheriting": 7,
+          "missing": 0,
+          "own": []
+        },
+        {
+          "path": [
+            "Language"
+          ],
+          "total": 7,
+          "inheriting": 7,
+          "missing": 0,
+          "own": []
+        },
+        {
+          "path": [
+            "Profession"
+          ],
+          "total": 7,
+          "inheriting": 0,
+          "missing": 7,
+          "own": []
+        },
+        {
+          "path": [
+            "Speaker"
+          ],
+          "total": 7,
+          "inheriting": 7,
+          "missing": 0,
+          "own": []
+        },
+        {
+          "path": [
+            "dsp",
+            "functions",
+            "trk_pitch_swipe",
+            "voicing_threshold"
+          ],
+          "total": 7,
+          "inheriting": 0,
+          "missing": 6,
+          "own": [
+            {
+              "scope": {
+                "level": "bundle",
+                "session": "0000",
+                "bundle": "msajc003"
+              },
+              "file": "0000_ses/msajc003_bndl/METADATA.json",
+              "hash": "$hash",
+              "value": 0.25
+            }
+          ]
+        },
+        {
+          "path": [
+            "dsp",
+            "maxF"
+          ],
+          "total": 7,
+          "inheriting": 6,
+          "missing": 0,
+          "own": [
+            {
+              "scope": {
+                "level": "bundle",
+                "session": "0000",
+                "bundle": "msajc015"
+              },
+              "file": "0000_ses/msajc015_bndl/METADATA.json",
+              "hash": "$hash",
+              "value": 280
+            }
+          ]
+        },
+        {
+          "path": [
+            "dsp",
+            "maxFormantHz"
+          ],
+          "total": 7,
+          "inheriting": 7,
+          "missing": 0,
+          "own": []
+        },
+        {
+          "path": [
+            "dsp",
+            "minF"
+          ],
+          "total": 7,
+          "inheriting": 6,
+          "missing": 0,
+          "own": [
+            {
+              "scope": {
+                "level": "bundle",
+                "session": "0000",
+                "bundle": "msajc003"
+              },
+              "file": "0000_ses/msajc003_bndl/METADATA.json",
+              "hash": "$hash",
+              "value": 80
+            }
+          ]
+        },
+        {
+          "path": [
+            "dsp",
+            "nominalF1"
+          ],
+          "total": 7,
+          "inheriting": 7,
+          "missing": 0,
+          "own": []
+        },
+        {
+          "path": [
+            "dsp",
+            "nominalF2"
+          ],
+          "total": 7,
+          "inheriting": 0,
+          "missing": 7,
+          "own": []
+        },
+        {
+          "path": [
+            "dsp",
+            "nominalF3"
+          ],
+          "total": 7,
+          "inheriting": 0,
+          "missing": 7,
+          "own": []
+        },
+        {
+          "path": [
+            "dsp",
+            "numFormants"
+          ],
+          "total": 7,
+          "inheriting": 7,
+          "missing": 0,
+          "own": []
+        },
+        {
+          "path": [
+            "dsp",
+            "windowShift"
+          ],
+          "total": 7,
+          "inheriting": 7,
+          "missing": 0,
+          "own": []
+        },
+        {
+          "path": [
+            "dsp",
+            "windowSize"
+          ],
+          "total": 7,
+          "inheriting": 7,
+          "missing": 0,
+          "own": []
+        },
+        {
+          "path": [
+            "recording",
+            "date"
+          ],
+          "total": 7,
+          "inheriting": 0,
+          "missing": 5,
+          "own": [
+            {
+              "scope": {
+                "level": "bundle",
+                "session": "0000",
+                "bundle": "msajc010"
+              },
+              "file": "0000_ses/msajc010_bndl/METADATA.json",
+              "hash": "$hash",
+              "value": "2026-11-18"
+            },
+            {
+              "scope": {
+                "level": "bundle",
+                "session": "0000",
+                "bundle": "msajc012"
+              },
+              "file": "0000_ses/msajc012_bndl/METADATA.json",
+              "hash": "$hash",
+              "value": "2026-11-18"
+            }
+          ]
+        },
+        {
+          "path": [
+            "recording",
+            "equipment"
+          ],
+          "total": 7,
+          "inheriting": 0,
+          "missing": 4,
+          "own": [
+            {
+              "scope": {
+                "level": "bundle",
+                "session": "0000",
+                "bundle": "msajc003"
+              },
+              "file": "0000_ses/msajc003_bndl/METADATA.json",
+              "hash": "$hash",
+              "value": "close microphone"
+            },
+            {
+              "scope": {
+                "level": "bundle",
+                "session": "0000",
+                "bundle": "msajc010"
+              },
+              "file": "0000_ses/msajc010_bndl/METADATA.json",
+              "hash": "$hash",
+              "value": "close microphone"
+            },
+            {
+              "scope": {
+                "level": "bundle",
+                "session": "0000",
+                "bundle": "msajc012"
+              },
+              "file": "0000_ses/msajc012_bndl/METADATA.json",
+              "hash": "$hash",
+              "value": "close microphone"
+            }
+          ]
+        },
+        {
+          "path": [
+            "recording",
+            "location"
+          ],
+          "total": 7,
+          "inheriting": 7,
+          "missing": 0,
+          "own": []
+        },
+        {
+          "path": [
+            "recording",
+            "repetition"
+          ],
+          "total": 7,
+          "inheriting": 0,
+          "missing": 7,
+          "own": []
+        },
+        {
+          "path": [
+            "recording",
+            "stimulus"
+          ],
+          "total": 7,
+          "inheriting": 0,
+          "missing": 7,
+          "own": []
+        },
+        {
+          "path": [
+            "recording",
+            "time"
+          ],
+          "total": 7,
+          "inheriting": 0,
+          "missing": 7,
+          "own": []
+        }
+      ]
+    }
+  }
+}

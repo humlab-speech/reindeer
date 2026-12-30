@@ -1,0 +1,96 @@
+{
+  "given": {
+    "files": {
+      "bundle/0000/msajc022": {
+        "Gender": "Female",
+        "Age": 31
+      }
+    }
+  },
+  "request": {
+    "id": 1,
+    "type": "GETDSPDEFAULTS",
+    "payload": {
+      "scope": {
+        "level": "database"
+      },
+      "changes": [],
+      "fn": null
+    }
+  },
+  "reply": {
+    "id": 1,
+    "ok": true,
+    "data": {
+      "effective": {
+        "minF": {
+          "value": null,
+          "origin": "varies"
+        },
+        "maxF": {
+          "value": null,
+          "origin": "varies"
+        },
+        "numFormants": {
+          "value": 5,
+          "origin": "norm"
+        },
+        "maxFormantHz": {
+          "value": null,
+          "origin": "varies"
+        },
+        "nominalF1": {
+          "value": null,
+          "origin": "varies"
+        },
+        "nominalF2": {
+          "value": null,
+          "origin": null
+        },
+        "nominalF3": {
+          "value": null,
+          "origin": null
+        },
+        "windowSize": {
+          "value": null,
+          "origin": "varies"
+        },
+        "windowShift": {
+          "value": null,
+          "origin": null
+        }
+      },
+      "norm": null,
+      "speaker": null,
+      "speakers": [
+        {
+          "age": 35,
+          "gender": "Male",
+          "recordings": 6,
+          "norm": {
+            "minF": 66,
+            "maxF": 311,
+            "numFormants": 5,
+            "maxFormantHz": 5214,
+            "nominalF1": 507,
+            "windowSize": 25
+          }
+        },
+        {
+          "age": 31,
+          "gender": "Female",
+          "recordings": 1,
+          "norm": {
+            "minF": 127,
+            "maxF": 493,
+            "numFormants": 5,
+            "maxFormantHz": 5500,
+            "nominalF1": 551,
+            "windowSize": 20
+          }
+        }
+      ],
+      "call": null
+    }
+  }
+}

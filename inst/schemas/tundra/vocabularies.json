@@ -1,0 +1,429 @@
+{
+  "environment": [
+    {
+      "value": "studio",
+      "label": {
+        "sv": "Studio",
+        "en": "Studio"
+      }
+    },
+    {
+      "value": "field",
+      "label": {
+        "sv": "Fält",
+        "en": "Field"
+      }
+    },
+    {
+      "value": "public place",
+      "label": {
+        "sv": "Offentlig plats",
+        "en": "Public place"
+      }
+    },
+    {
+      "value": "private place",
+      "label": {
+        "sv": "Privat plats",
+        "en": "Private place"
+      }
+    },
+    {
+      "value": "vehicle",
+      "label": {
+        "sv": "Fordon",
+        "en": "Vehicle"
+      }
+    },
+    {
+      "value": "unknown",
+      "label": {
+        "sv": "Okänd",
+        "en": "Unknown"
+      }
+    },
+    {
+      "value": "unspecified",
+      "label": {
+        "sv": "Ospecificerad",
+        "en": "Unspecified"
+      }
+    },
+    {
+      "value": "home/office",
+      "label": {
+        "sv": "Hem/kontor",
+        "en": "Home/office"
+      }
+    },
+    {
+      "value": "other",
+      "label": {
+        "sv": "Annan",
+        "en": "Other"
+      }
+    }
+  ],
+  "acousticBackground": [
+    {
+      "value": "quiet",
+      "label": {
+        "sv": "Tyst",
+        "en": "Quiet"
+      }
+    },
+    {
+      "value": "crosstalk",
+      "label": {
+        "sv": "Överhörning",
+        "en": "Crosstalk"
+      }
+    },
+    {
+      "value": "cocktail party",
+      "label": {
+        "sv": "Sorl",
+        "en": "Cocktail party"
+      }
+    },
+    {
+      "value": "stationary noise",
+      "label": {
+        "sv": "Jämnt buller",
+        "en": "Stationary noise"
+      }
+    },
+    {
+      "value": "transient noise",
+      "label": {
+        "sv": "Tillfälligt buller",
+        "en": "Transient noise"
+      }
+    },
+    {
+      "value": "unknown",
+      "label": {
+        "sv": "Okänd",
+        "en": "Unknown"
+      }
+    },
+    {
+      "value": "unspecified",
+      "label": {
+        "sv": "Ospecificerad",
+        "en": "Unspecified"
+      }
+    },
+    {
+      "value": "nature",
+      "label": {
+        "sv": "Natur",
+        "en": "Nature"
+      }
+    },
+    {
+      "value": "other",
+      "label": {
+        "sv": "Annan",
+        "en": "Other"
+      }
+    }
+  ],
+  "sex": [
+    {
+      "value": "Male",
+      "label": {
+        "sv": "Man",
+        "en": "Male"
+      }
+    },
+    {
+      "value": "Female",
+      "label": {
+        "sv": "Kvinna",
+        "en": "Female"
+      }
+    },
+    {
+      "value": "N/A",
+      "label": {
+        "sv": "Ej tillämpligt",
+        "en": "Not applicable"
+      }
+    },
+    {
+      "value": "Unknown",
+      "label": {
+        "sv": "Okänt",
+        "en": "Unknown"
+      }
+    },
+    {
+      "value": "Unspecified",
+      "label": {
+        "sv": "Ospecificerat",
+        "en": "Unspecified"
+      }
+    }
+  ],
+  "planningType": [
+    {
+      "value": "Unknown",
+      "label": {
+        "sv": "Okänd",
+        "en": "Unknown"
+      }
+    },
+    {
+      "value": "Unspecified",
+      "label": {
+        "sv": "Ospecificerad",
+        "en": "Unspecified"
+      }
+    },
+    {
+      "value": "spontaneous",
+      "label": {
+        "sv": "Spontan",
+        "en": "Spontaneous"
+      }
+    },
+    {
+      "value": "semi-spontaneous",
+      "label": {
+        "sv": "Halvspontan",
+        "en": "Semi-spontaneous"
+      }
+    },
+    {
+      "value": "planned",
+      "label": {
+        "sv": "Planerad",
+        "en": "Planned"
+      }
+    }
+  ],
+  "captureDevice": [
+    {
+      "value": "microphone",
+      "label": {
+        "sv": "Mikrofon",
+        "en": "Microphone"
+      }
+    },
+    {
+      "value": "close microphone",
+      "label": {
+        "sv": "Närmikrofon",
+        "en": "Close microphone"
+      }
+    },
+    {
+      "value": "far-field microphone",
+      "label": {
+        "sv": "Fjärrmikrofon",
+        "en": "Far-field microphone"
+      }
+    },
+    {
+      "value": "telephone",
+      "label": {
+        "sv": "Telefon",
+        "en": "Telephone"
+      }
+    },
+    {
+      "value": "video analog",
+      "label": {
+        "sv": "Analog video",
+        "en": "Analogue video"
+      }
+    },
+    {
+      "value": "video digital",
+      "label": {
+        "sv": "Digital video",
+        "en": "Digital video"
+      }
+    },
+    {
+      "value": "photo analog",
+      "label": {
+        "sv": "Analogt foto",
+        "en": "Analogue photo"
+      }
+    },
+    {
+      "value": "photo digital",
+      "label": {
+        "sv": "Digitalt foto",
+        "en": "Digital photo"
+      }
+    },
+    {
+      "value": "scanner",
+      "label": {
+        "sv": "Skanner",
+        "en": "Scanner"
+      }
+    },
+    {
+      "value": "unknown",
+      "label": {
+        "sv": "Okänd",
+        "en": "Unknown"
+      }
+    },
+    {
+      "value": "other",
+      "label": {
+        "sv": "Annan",
+        "en": "Other"
+      }
+    },
+    {
+      "value": "unspecified",
+      "label": {
+        "sv": "Ospecificerad",
+        "en": "Unspecified"
+      }
+    },
+    {
+      "value": "non-invasive electrode",
+      "label": {
+        "sv": "Icke-invasiv elektrod",
+        "en": "Non-invasive electrode"
+      }
+    },
+    {
+      "value": "invasive electrode",
+      "label": {
+        "sv": "Invasiv elektrod",
+        "en": "Invasive electrode"
+      }
+    },
+    {
+      "value": "ultrasound",
+      "label": {
+        "sv": "Ultraljud",
+        "en": "Ultrasound"
+      }
+    },
+    {
+      "value": "x-ray",
+      "label": {
+        "sv": "Röntgen",
+        "en": "X-ray"
+      }
+    },
+    {
+      "value": "magnetic resonance imaging",
+      "label": {
+        "sv": "Magnetkamera (MR)",
+        "en": "Magnetic resonance imaging"
+      }
+    },
+    {
+      "value": "electromagnetic articulography",
+      "label": {
+        "sv": "Elektromagnetisk artikulografi",
+        "en": "Electromagnetic articulography"
+      }
+    },
+    {
+      "value": "electropalatograph",
+      "label": {
+        "sv": "Elektropalatograf",
+        "en": "Electropalatograph"
+      }
+    },
+    {
+      "value": "laryngograph",
+      "label": {
+        "sv": "Laryngograf",
+        "en": "Laryngograph"
+      }
+    },
+    {
+      "value": "endoscope",
+      "label": {
+        "sv": "Endoskop",
+        "en": "Endoscope"
+      }
+    },
+    {
+      "value": "larynx microphone",
+      "label": {
+        "sv": "Larynxmikrofon",
+        "en": "Larynx microphone"
+      }
+    },
+    {
+      "value": "eye tracker",
+      "label": {
+        "sv": "Ögonrörelsemätare",
+        "en": "Eye tracker"
+      }
+    },
+    {
+      "value": "electromyography",
+      "label": {
+        "sv": "Elektromyografi",
+        "en": "Electromyography"
+      }
+    },
+    {
+      "value": "motion capture",
+      "label": {
+        "sv": "Rörelseinspelning",
+        "en": "Motion capture"
+      }
+    }
+  ],
+  "language": [
+    {
+      "value": "eng",
+      "label": {
+        "sv": "Engelska",
+        "en": "English"
+      }
+    },
+    {
+      "value": "swe",
+      "label": {
+        "sv": "Svenska",
+        "en": "Swedish"
+      }
+    },
+    {
+      "value": "sme",
+      "label": {
+        "sv": "Nordsamiska",
+        "en": "Northern Sami"
+      }
+    },
+    {
+      "value": "und",
+      "label": {
+        "sv": "Obestämt",
+        "en": "Undetermined"
+      }
+    }
+  ],
+  "country": [
+    {
+      "value": "SE",
+      "label": {
+        "sv": "Sverige",
+        "en": "Sweden"
+      }
+    },
+    {
+      "value": "AU",
+      "label": {
+        "sv": "Australien",
+        "en": "Australia"
+      }
+    }
+  ]
+}

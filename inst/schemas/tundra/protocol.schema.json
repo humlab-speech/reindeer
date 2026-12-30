@@ -1,0 +1,1868 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://humlab-speech.github.io/reindeer/schemas/tundra/protocol.schema.json",
+  "title": "Tundra protocol, version 1",
+  "description": "JSON over one WebSocket. Request {id, type, payload}; reply {id, ok: true, data} or {id, ok: false, error: {code, message, details}}. Definitions <TYPE>.request (the payload), <TYPE>.reply (the data) and error.<CODE> (the error).",
+  "definitions": {
+    "JsonValue": {
+      "description": "Any JSON value."
+    },
+    "Empty": {
+      "type": "object",
+      "additionalProperties": false,
+      "maxProperties": 0,
+      "description": "An empty object: {}, never []."
+    },
+    "Level": {
+      "enum": [
+        "database",
+        "session",
+        "bundle"
+      ]
+    },
+    "Origin": {
+      "enum": [
+        "database",
+        "session",
+        "bundle",
+        "norm",
+        "default"
+      ],
+      "description": "Where a value comes from: a level's METADATA.json, the speaker's age and gender norm, or the function's default."
+    },
+    "Scope": {
+      "description": "One METADATA.json. Its scope key, used for ordering, is 'database', 'session/<session>' or 'bundle/<session>/<bundle>'. Session and bundle names are looked up, never used as paths.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "level"
+          ],
+          "properties": {
+            "level": {
+              "const": "database"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "level",
+            "session"
+          ],
+          "properties": {
+            "level": {
+              "const": "session"
+            },
+            "session": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "level",
+            "session",
+            "bundle"
+          ],
+          "properties": {
+            "level": {
+              "const": "bundle"
+            },
+            "session": {
+              "type": "string"
+            },
+            "bundle": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "Path": {
+      "description": "Keys from the top of METADATA.json to a leaf, e.g. ['recording','date'] or ['dsp','minF']. An array, since a key may contain a dot.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "Label": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sv",
+        "en"
+      ],
+      "properties": {
+        "sv": {
+          "type": "string"
+        },
+        "en": {
+          "type": "string"
+        }
+      }
+    },
+    "Hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Content hash of the file as read; null: there is no file."
+    },
+    "Change": {
+      "description": "One unsaved edit. set: the path takes the value in the scope's file (objects on the way are created). reset: the key is removed from the scope's file, so the value is inherited again.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scope",
+            "path",
+            "op",
+            "value"
+          ],
+          "properties": {
+            "scope": {
+              "$ref": "#/definitions/Scope"
+            },
+            "path": {
+              "$ref": "#/definitions/Path"
+            },
+            "op": {
+              "const": "set"
+            },
+            "value": {
+              "$ref": "#/definitions/JsonValue"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scope",
+            "path",
+            "op"
+          ],
+          "properties": {
+            "scope": {
+              "$ref": "#/definitions/Scope"
+            },
+            "path": {
+              "$ref": "#/definitions/Path"
+            },
+            "op": {
+              "const": "reset"
+            }
+          }
+        }
+      ]
+    },
+    "Changes": {
+      "description": "Unsaved changes. Read messages answer as if they were saved, on every scope they touch.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Change"
+      }
+    },
+    "FileState": {
+      "description": "The METADATA.json of one scope.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "file",
+        "hash"
+      ],
+      "properties": {
+        "scope": {
+          "$ref": "#/definitions/Scope"
+        },
+        "file": {
+          "description": "Path of the METADATA.json relative to the database root: METADATA.json, 0000_ses/METADATA.json, 0000_ses/msajc003_bndl/METADATA.json.",
+          "type": "string"
+        },
+        "hash": {
+          "$ref": "#/definitions/Hash"
+        }
+      }
+    },
+    "FileStates": {
+      "description": "Sorted by scope key.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/FileState"
+      }
+    },
+    "Entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "value",
+        "origin"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/definitions/Path"
+        },
+        "value": {
+          "$ref": "#/definitions/JsonValue"
+        },
+        "origin": {
+          "$ref": "#/definitions/Level"
+        }
+      }
+    },
+    "Reach": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "total",
+        "inheriting",
+        "missing",
+        "own"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/definitions/Path"
+        },
+        "total": {
+          "description": "Recordings below the scope.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "inheriting": {
+          "description": "Of them, those whose value comes from this scope or a level above it; for ['dsp', <parameter>] also those whose value comes from their speaker's norm.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "missing": {
+          "description": "Of them, those with no value from any level (nor, for ['dsp', <parameter>], from a norm). Function defaults do not count as values.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "own": {
+          "description": "The scopes below this one (sessions, bundles) whose own file sets the path, with the value they set; sorted by scope key.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "scope",
+              "file",
+              "hash",
+              "value"
+            ],
+            "properties": {
+              "scope": {
+                "$ref": "#/definitions/Scope"
+              },
+              "file": {
+                "description": "Path of the METADATA.json relative to the database root: METADATA.json, 0000_ses/METADATA.json, 0000_ses/msajc003_bndl/METADATA.json.",
+                "type": "string"
+              },
+              "hash": {
+                "$ref": "#/definitions/Hash"
+              },
+              "value": {
+                "$ref": "#/definitions/JsonValue"
+              }
+            }
+          }
+        }
+      }
+    },
+    "ScopeData": {
+      "description": "One scope. file and hash describe the scope's file on disk: changes do not alter them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "file",
+        "hash",
+        "entries",
+        "reach"
+      ],
+      "properties": {
+        "scope": {
+          "$ref": "#/definitions/Scope"
+        },
+        "file": {
+          "description": "Path of the METADATA.json relative to the database root: METADATA.json, 0000_ses/METADATA.json, 0000_ses/msajc003_bndl/METADATA.json.",
+          "type": "string"
+        },
+        "hash": {
+          "$ref": "#/definitions/Hash"
+        },
+        "entries": {
+          "description": "Every leaf of the scope's resolved metadata: database < session < bundle, nearest wins. Objects merge key by key; arrays and scalars are leaves and replace; null in a file counts as absent. Norms and defaults are not entries. Sorted by path.join('.') in code-unit order (R: sort(method = 'radix')).",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Entry"
+          }
+        },
+        "reach": {
+          "description": "[] at bundle scope. At database and session scope one per registry field whose levels include the scope's level, one per parameter (['dsp', name]), and one per other leaf path set in a file at or below the scope; sorted by path.join('.') in code-unit order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Reach"
+          }
+        }
+      }
+    },
+    "Tree": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessions"
+      ],
+      "properties": {
+        "sessions": {
+          "description": "Sessions and bundles in database order.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "bundles"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "bundles": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "missing",
+                    "ownDsp"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "missing": {
+                      "description": "Mandatory registry fields with no resolved value.",
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "ownDsp": {
+                      "description": "The bundle's own file sets at least one value under dsp.",
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "type",
+        "levels",
+        "tab",
+        "group",
+        "label",
+        "mandatory",
+        "cmdi"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/definitions/Path"
+        },
+        "type": {
+          "enum": [
+            "text",
+            "number",
+            "integer",
+            "date",
+            "time",
+            "enum",
+            "suggest",
+            "textlist"
+          ]
+        },
+        "levels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Level"
+          },
+          "minItems": 1
+        },
+        "tab": {
+          "enum": [
+            "corpus",
+            "speaker",
+            "content",
+            "technical"
+          ]
+        },
+        "group": {
+          "enum": [
+            "corpus",
+            "speaker",
+            "recording",
+            "content"
+          ]
+        },
+        "label": {
+          "$ref": "#/definitions/Label"
+        },
+        "vocabulary": {
+          "description": "Key in Schema.vocabularies. enum: the value must be one of them; suggest: they are suggestions.",
+          "type": "string"
+        },
+        "mandatory": {
+          "description": "Mandatory in the CMDI media-session profile.",
+          "type": "boolean"
+        },
+        "cmdi": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The CMDI element the field goes to; null: none."
+        }
+      }
+    },
+    "Parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "group",
+        "label",
+        "type",
+        "min",
+        "max",
+        "defaultRange",
+        "argNames",
+        "functions",
+        "untranslated"
+      ],
+      "properties": {
+        "name": {
+          "description": "Generic name, stored as dsp.<name>.",
+          "type": "string"
+        },
+        "group": {
+          "enum": [
+            "f0",
+            "formants",
+            "window"
+          ]
+        },
+        "label": {
+          "$ref": "#/definitions/Label"
+        },
+        "type": {
+          "enum": [
+            "number",
+            "integer"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "defaultRange": {
+          "description": "Range of the functions' own defaults; null: unknown.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          ]
+        },
+        "argNames": {
+          "description": "The argument names the functions use for it.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "functions": {
+          "description": "The functions that accept it.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "untranslated": {
+          "description": "Of those functions, the ones reindeer does not yet pass it to.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "DspFunction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "args"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "args": {
+          "description": "Allowed arguments without a generic name, stored as dsp.functions.<function>.<arg>. Any other argument is not allowed.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "type",
+              "default"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "number",
+                  "integer",
+                  "boolean",
+                  "string"
+                ]
+              },
+              "default": {
+                "$ref": "#/definitions/JsonValue"
+              },
+              "note": {
+                "$ref": "#/definitions/Label"
+              }
+            }
+          }
+        }
+      }
+    },
+    "Vocabulary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value",
+          "label"
+        ],
+        "properties": {
+          "value": {
+            "description": "The stored value, language-independent.",
+            "type": "string"
+          },
+          "label": {
+            "$ref": "#/definitions/Label"
+          }
+        }
+      }
+    },
+    "Schema": {
+      "description": "fields.json, parameters.json and vocabularies.json, unchanged.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fields",
+        "parameters",
+        "functions",
+        "vocabularies"
+      ],
+      "properties": {
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Field"
+          }
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Parameter"
+          }
+        },
+        "functions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DspFunction"
+          }
+        },
+        "vocabularies": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/Vocabulary"
+          }
+        }
+      }
+    },
+    "DspDefaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "effective",
+        "norm",
+        "speaker",
+        "speakers",
+        "call"
+      ],
+      "properties": {
+        "effective": {
+          "type": "object",
+          "description": "One per parameter name: the value from the nearest level at or above the scope; else, if every recording below has the same norm value, that value with origin norm; if their norm values differ (or only some have one), value null with origin varies; else value null, origin null. Function defaults are not used.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "origin"
+            ],
+            "properties": {
+              "value": {
+                "$ref": "#/definitions/JsonValue"
+              },
+              "origin": {
+                "enum": [
+                  "database",
+                  "session",
+                  "bundle",
+                  "norm",
+                  "default",
+                  "varies",
+                  null
+                ]
+              }
+            }
+          }
+        },
+        "norm": {
+          "description": "The norm of the one speaker (resolved Age and Gender) of every recording below the scope; null if they differ or are unknown.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              }
+            }
+          ]
+        },
+        "speaker": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "age",
+                "gender"
+              ],
+              "properties": {
+                "age": {
+                  "type": "number"
+                },
+                "gender": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        },
+        "speakers": {
+          "description": "One per distinct speaker (Age, Gender) of the recordings below, in order of first appearance with the recordings ordered by scope key; recordings without both are left out.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "age",
+              "gender",
+              "recordings",
+              "norm"
+            ],
+            "properties": {
+              "age": {
+                "type": "number"
+              },
+              "gender": {
+                "type": "string"
+              },
+              "recordings": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "norm": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        "call": {
+          "description": "null when fn is null.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "fn",
+                "args",
+                "notSent"
+              ],
+              "properties": {
+                "fn": {
+                  "type": "string"
+                },
+                "args": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "name",
+                      "value",
+                      "origin"
+                    ],
+                    "properties": {
+                      "name": {
+                        "description": "The function's own argument name.",
+                        "type": "string"
+                      },
+                      "value": {
+                        "$ref": "#/definitions/JsonValue"
+                      },
+                      "origin": {
+                        "$ref": "#/definitions/Origin"
+                      }
+                    }
+                  }
+                },
+                "notSent": {
+                  "description": "Parameters with a value that this function does not take.",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ValidationError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "path",
+        "message",
+        "code"
+      ],
+      "properties": {
+        "scope": {
+          "$ref": "#/definitions/Scope"
+        },
+        "path": {
+          "$ref": "#/definitions/Path"
+        },
+        "message": {
+          "type": "string"
+        },
+        "code": {
+          "enum": [
+            "type",
+            "vocabulary",
+            "range",
+            "level",
+            "unknownKey",
+            "notAllowed"
+          ],
+          "description": "type: the JSON type does not fit the field (number, integer: a JSON number; date: a valid YYYY-MM-DD; time: HH:MM or HH:MM:SS; textlist: an array of strings; text, enum, suggest: a string). vocabulary: an enum value outside its vocabulary. range: a parameter outside min..max. level: a registry field set on a level not in its levels. unknownKey: a key under dsp that is neither a parameter nor functions, or a function under dsp.functions that is in neither Schema.functions (by name) nor any Parameter.functions. notAllowed: an argument under dsp.functions.<function> that the function does not allow. A reset is never invalid; keys outside the registry and outside dsp are free."
+        }
+      }
+    },
+    "ValidationErrors": {
+      "description": "In the order of the changes.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/ValidationError"
+      }
+    },
+    "Preview": {
+      "description": "A dry run: nothing is written.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "effects",
+        "errors"
+      ],
+      "properties": {
+        "effects": {
+          "description": "One per change, in change order.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "changed",
+              "to",
+              "from",
+              "kept"
+            ],
+            "properties": {
+              "path": {
+                "$ref": "#/definitions/Path"
+              },
+              "changed": {
+                "description": "Recordings at or below the change's scope whose resolved value differs with the request's changes applied.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "to": {
+                "description": "set: the value; reset: null.",
+                "$ref": "#/definitions/JsonValue"
+              },
+              "from": {
+                "description": "The changed recordings grouped by their current value and origin, largest group first; ties by the compact JSON text of value, in code-unit order, then by origin in the order database, session, bundle, norm, default, null.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "value",
+                    "origin",
+                    "count"
+                  ],
+                  "properties": {
+                    "value": {
+                      "$ref": "#/definitions/JsonValue"
+                    },
+                    "origin": {
+                      "enum": [
+                        "database",
+                        "session",
+                        "bundle",
+                        "norm",
+                        "default",
+                        null
+                      ]
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              },
+              "kept": {
+                "description": "Scopes below the change's whose own value shadows it, sorted by scope key.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "scope",
+                    "value"
+                  ],
+                  "properties": {
+                    "scope": {
+                      "$ref": "#/definitions/Scope"
+                    },
+                    "value": {
+                      "$ref": "#/definitions/JsonValue"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "errors": {
+          "$ref": "#/definitions/ValidationErrors"
+        }
+      }
+    },
+    "Cell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "origin"
+      ],
+      "properties": {
+        "value": {
+          "$ref": "#/definitions/JsonValue"
+        },
+        "origin": {
+          "$ref": "#/definitions/Origin"
+        }
+      }
+    },
+    "Row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "file",
+        "hash",
+        "duration",
+        "missing",
+        "cells"
+      ],
+      "properties": {
+        "scope": {
+          "$ref": "#/definitions/Scope"
+        },
+        "file": {
+          "description": "Path of the METADATA.json relative to the database root: METADATA.json, 0000_ses/METADATA.json, 0000_ses/msajc003_bndl/METADATA.json.",
+          "type": "string"
+        },
+        "hash": {
+          "$ref": "#/definitions/Hash"
+        },
+        "duration": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Seconds of the media file; null for level rows."
+        },
+        "missing": {
+          "description": "Mandatory registry fields with no resolved value at this scope.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "cells": {
+          "description": "One per column: the resolved value (for ['dsp', <parameter>] falling back to the norm as in DspDefaults.effective); null: no value.",
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/definitions/Cell"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "TableQuery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "changes",
+        "filter",
+        "incompleteOnly",
+        "offset",
+        "limit"
+      ],
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Path"
+          }
+        },
+        "changes": {
+          "$ref": "#/definitions/Changes"
+        },
+        "filter": {
+          "description": "Case-insensitive substring of the bundle name; empty: all.",
+          "type": "string"
+        },
+        "incompleteOnly": {
+          "description": "Only bundles with missing > 0.",
+          "type": "boolean"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "TableData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total",
+        "levels",
+        "rows"
+      ],
+      "properties": {
+        "total": {
+          "description": "Bundles that pass filter and incompleteOnly, before paging.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "levels": {
+          "description": "The database, then each session; never paged or filtered.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Row"
+          }
+        },
+        "rows": {
+          "description": "Those bundles in database order, from offset, at most limit.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Row"
+          }
+        }
+      }
+    },
+    "CmdiReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mandatory",
+        "elements"
+      ],
+      "properties": {
+        "mandatory": {
+          "description": "Number of mandatory elements.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "elements": {
+          "description": "The mandatory elements of the media-session profile, in profile order: Name, NumberOfSpeakers, Corpus, Environment, RecordingDate, SubjectLanguages, media-session-actors, Content, media-annotation-bundle. missing: no value; invalid: a value outside the vocabulary or not a valid date.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "element",
+              "status",
+              "summary",
+              "path"
+            ],
+            "properties": {
+              "element": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "missing",
+                  "invalid"
+                ]
+              },
+              "summary": {
+                "description": "Human-readable value or problem.",
+                "type": "string"
+              },
+              "path": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/definitions/Path"
+                  }
+                ],
+                "description": "The registry field the element is filled from; null: none."
+              }
+            }
+          }
+        }
+      }
+    },
+    "Media": {
+      "description": "Facts read from the media file.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "duration",
+        "sampleRate",
+        "channels",
+        "bitDepth",
+        "transcript"
+      ],
+      "properties": {
+        "url": {
+          "description": "One-time address, relative to the app.",
+          "type": "string"
+        },
+        "duration": {
+          "description": "Seconds.",
+          "type": "number"
+        },
+        "sampleRate": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "channels": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bitDepth": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "transcript": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The Text labels of the Word level, joined by spaces; null: none."
+        }
+      }
+    },
+    "BundleRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "session",
+        "bundle"
+      ],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "bundle": {
+          "type": "string"
+        }
+      }
+    },
+    "GETPROTOCOL.request": {
+      "$ref": "#/definitions/Empty"
+    },
+    "GETPROTOCOL.reply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol",
+        "version",
+        "database",
+        "features"
+      ],
+      "properties": {
+        "protocol": {
+          "const": "tundra"
+        },
+        "version": {
+          "const": 1
+        },
+        "database": {
+          "type": "string"
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "GETSCHEMA.request": {
+      "$ref": "#/definitions/Empty"
+    },
+    "GETSCHEMA.reply": {
+      "$ref": "#/definitions/Schema"
+    },
+    "GETTREE.request": {
+      "$ref": "#/definitions/Empty"
+    },
+    "GETTREE.reply": {
+      "$ref": "#/definitions/Tree"
+    },
+    "GETMETADATA.request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "changes"
+      ],
+      "properties": {
+        "scope": {
+          "$ref": "#/definitions/Scope"
+        },
+        "changes": {
+          "$ref": "#/definitions/Changes"
+        }
+      }
+    },
+    "GETMETADATA.reply": {
+      "$ref": "#/definitions/ScopeData"
+    },
+    "GETDSPDEFAULTS.request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "changes",
+        "fn"
+      ],
+      "properties": {
+        "scope": {
+          "$ref": "#/definitions/Scope"
+        },
+        "changes": {
+          "$ref": "#/definitions/Changes"
+        },
+        "fn": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "GETDSPDEFAULTS.reply": {
+      "$ref": "#/definitions/DspDefaults"
+    },
+    "PREVIEW.request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "changes"
+      ],
+      "properties": {
+        "changes": {
+          "$ref": "#/definitions/Changes"
+        }
+      }
+    },
+    "PREVIEW.reply": {
+      "$ref": "#/definitions/Preview"
+    },
+    "SAVEMETADATA.request": {
+      "description": "Checks every hash, then validates every change, before writing anything: a scope without its FileState is BAD_REQUEST; a file whose hash differs is CONFLICT; an invalid change is VALIDATION. Files are then written in scope-key order, each to a temporary file that is renamed; a failed write stops the save with IO.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "changes",
+        "files"
+      ],
+      "properties": {
+        "changes": {
+          "$ref": "#/definitions/Changes"
+        },
+        "files": {
+          "description": "The FileState, as read, of every scope the changes touch.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FileState"
+          }
+        }
+      }
+    },
+    "SAVEMETADATA.reply": {
+      "description": "The new FileState of every file written.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "written"
+      ],
+      "properties": {
+        "written": {
+          "$ref": "#/definitions/FileStates"
+        }
+      }
+    },
+    "GETTABLE.request": {
+      "$ref": "#/definitions/TableQuery"
+    },
+    "GETTABLE.reply": {
+      "$ref": "#/definitions/TableData"
+    },
+    "VALIDATECMDI.request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "changes"
+      ],
+      "properties": {
+        "scope": {
+          "$ref": "#/definitions/Scope"
+        },
+        "changes": {
+          "$ref": "#/definitions/Changes"
+        }
+      }
+    },
+    "VALIDATECMDI.reply": {
+      "$ref": "#/definitions/CmdiReport"
+    },
+    "IMPORT.request": {
+      "description": "A dry run: nothing is written. The changes become drafts and are saved with SAVEMETADATA.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fileName",
+        "data"
+      ],
+      "properties": {
+        "fileName": {
+          "type": "string"
+        },
+        "data": {
+          "description": "The workbook, base64; sheets bundles, sessions and database as export_metadata() writes them.",
+          "type": "string"
+        }
+      }
+    },
+    "IMPORT.reply": {
+      "description": "files: the FileState of every scope the changes touch.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "changes",
+        "files",
+        "errors"
+      ],
+      "properties": {
+        "changes": {
+          "description": "Only set, only for non-empty cells whose value differs from the file.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Change"
+          }
+        },
+        "files": {
+          "$ref": "#/definitions/FileStates"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "row",
+              "column",
+              "message"
+            ],
+            "properties": {
+              "row": {
+                "description": "Spreadsheet row number; the header is row 1.",
+                "type": "integer",
+                "minimum": 1
+              },
+              "column": {
+                "description": "The header of the column.",
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "EXPORT.request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "scope",
+        "perBundle"
+      ],
+      "properties": {
+        "format": {
+          "enum": [
+            "cmdi",
+            "excel"
+          ]
+        },
+        "scope": {
+          "$ref": "#/definitions/Scope"
+        },
+        "perBundle": {
+          "type": "boolean"
+        }
+      }
+    },
+    "EXPORT.reply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "fileName"
+      ],
+      "properties": {
+        "url": {
+          "description": "One-time download address, relative to the app.",
+          "type": "string"
+        },
+        "fileName": {
+          "type": "string"
+        }
+      }
+    },
+    "GETMEDIA.request": {
+      "$ref": "#/definitions/BundleRef"
+    },
+    "GETMEDIA.reply": {
+      "$ref": "#/definitions/Media"
+    },
+    "OPENARTIC.request": {
+      "description": "Starts an Artic session for the bundle on its own server.",
+      "$ref": "#/definitions/BundleRef"
+    },
+    "OPENARTIC.reply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "url": {
+          "description": "Address of Artic opened on the bundle.",
+          "type": "string"
+        }
+      }
+    },
+    "error.BAD_REQUEST": {
+      "description": "The request does not match its schema or names no FileState for a changed scope.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "details"
+      ],
+      "properties": {
+        "code": {
+          "const": "BAD_REQUEST"
+        },
+        "message": {
+          "description": "For people; not to be parsed.",
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/definitions/Empty"
+        }
+      }
+    },
+    "error.NOT_FOUND": {
+      "description": "A session or bundle that does not exist.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "details"
+      ],
+      "properties": {
+        "code": {
+          "const": "NOT_FOUND"
+        },
+        "message": {
+          "description": "For people; not to be parsed.",
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/definitions/Empty"
+        }
+      }
+    },
+    "error.VALIDATION": {
+      "description": "Nothing was written.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "details"
+      ],
+      "properties": {
+        "code": {
+          "const": "VALIDATION"
+        },
+        "message": {
+          "description": "For people; not to be parsed.",
+          "type": "string"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "errors"
+          ],
+          "properties": {
+            "errors": {
+              "$ref": "#/definitions/ValidationErrors"
+            }
+          }
+        }
+      }
+    },
+    "error.CONFLICT": {
+      "description": "Nothing was written.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "details"
+      ],
+      "properties": {
+        "code": {
+          "const": "CONFLICT"
+        },
+        "message": {
+          "description": "For people; not to be parsed.",
+          "type": "string"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "files"
+          ],
+          "properties": {
+            "files": {
+              "description": "The current FileState of each file whose hash differs from the request; sorted by scope key.",
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/FileState"
+              }
+            }
+          }
+        }
+      }
+    },
+    "error.NOT_ALLOWED": {
+      "description": "The server does not allow this (for example, a feature it lacks).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "details"
+      ],
+      "properties": {
+        "code": {
+          "const": "NOT_ALLOWED"
+        },
+        "message": {
+          "description": "For people; not to be parsed.",
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/definitions/Empty"
+        }
+      }
+    },
+    "error.IO": {
+      "description": "A write failed part way.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "details"
+      ],
+      "properties": {
+        "code": {
+          "const": "IO"
+        },
+        "message": {
+          "description": "For people; not to be parsed.",
+          "type": "string"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "written",
+            "notWritten"
+          ],
+          "properties": {
+            "written": {
+              "$ref": "#/definitions/FileStates"
+            },
+            "notWritten": {
+              "description": "The file that failed and those after it, with their current hash; sorted by scope key.",
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/FileState"
+              }
+            }
+          }
+        }
+      }
+    },
+    "envelope.request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "payload"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "type": {
+          "enum": [
+            "GETPROTOCOL",
+            "GETSCHEMA",
+            "GETTREE",
+            "GETMETADATA",
+            "GETDSPDEFAULTS",
+            "PREVIEW",
+            "SAVEMETADATA",
+            "GETTABLE",
+            "VALIDATECMDI",
+            "IMPORT",
+            "EXPORT",
+            "GETMEDIA",
+            "OPENARTIC"
+          ]
+        },
+        "payload": {
+          "type": "object"
+        }
+      }
+    },
+    "envelope.reply": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "ok",
+            "data"
+          ],
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "ok": {
+              "const": true
+            },
+            "data": {
+              "$ref": "#/definitions/JsonValue"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "ok",
+            "error"
+          ],
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "ok": {
+              "const": false
+            },
+            "error": {
+              "oneOf": [
+                {
+                  "$ref": "#/definitions/error.BAD_REQUEST"
+                },
+                {
+                  "$ref": "#/definitions/error.NOT_FOUND"
+                },
+                {
+                  "$ref": "#/definitions/error.VALIDATION"
+                },
+                {
+                  "$ref": "#/definitions/error.CONFLICT"
+                },
+                {
+                  "$ref": "#/definitions/error.NOT_ALLOWED"
+                },
+                {
+                  "$ref": "#/definitions/error.IO"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "fixture": {
+      "description": "fixtures/<TYPE>.<case>.json: one request and its reply against fixtures/state.json. Placeholders stand for what differs between runs: in a request, '$hash' is the current hash of that FileState's scope and '$stale' a hash that is not current; in a reply every non-null hash is '$hash', every url '$url', and every message and summary '$text'.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request",
+        "reply"
+      ],
+      "properties": {
+        "given": {
+          "description": "Conditions to set up before the request, beyond state.json.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "failWrite": {
+              "description": "Writing these scopes' files fails.",
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Scope"
+              }
+            },
+            "files": {
+              "type": "object",
+              "description": "METADATA.json content by scope key that replaces (or creates) the file in state.json.",
+              "additionalProperties": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "request": {
+          "$ref": "#/definitions/envelope.request"
+        },
+        "reply": {
+          "$ref": "#/definitions/envelope.reply"
+        }
+      }
+    },
+    "state": {
+      "description": "fixtures/state.json: the database every fixture is answered against (ae, with these METADATA.json files).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "database",
+        "sessions",
+        "files",
+        "norms",
+        "media"
+      ],
+      "properties": {
+        "database": {
+          "type": "string"
+        },
+        "sessions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "bundles"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "bundles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "files": {
+          "type": "object",
+          "description": "METADATA.json content by scope key; a scope that is not listed has no file.",
+          "additionalProperties": {
+            "type": "object"
+          }
+        },
+        "norms": {
+          "type": "object",
+          "description": "Norm values by '<Gender>/<Age>'.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          }
+        },
+        "media": {
+          "type": "object",
+          "description": "Facts of each bundle's media file by scope key, as read from the ae database.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "duration",
+              "sampleRate",
+              "channels",
+              "bitDepth",
+              "transcript"
+            ],
+            "properties": {
+              "duration": {
+                "type": "number"
+              },
+              "sampleRate": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "channels": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "bitDepth": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "transcript": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

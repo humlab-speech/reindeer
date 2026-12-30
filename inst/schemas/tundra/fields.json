@@ -1,0 +1,513 @@
+[
+  {
+    "path": [
+      "Description"
+    ],
+    "type": "text",
+    "levels": [
+      "database"
+    ],
+    "tab": "corpus",
+    "group": "corpus",
+    "label": {
+      "sv": "Beskrivning",
+      "en": "Description"
+    },
+    "mandatory": false,
+    "cmdi": "corpus Description"
+  },
+  {
+    "path": [
+      "License"
+    ],
+    "type": "text",
+    "levels": [
+      "database"
+    ],
+    "tab": "corpus",
+    "group": "corpus",
+    "label": {
+      "sv": "Licens",
+      "en": "Licence"
+    },
+    "mandatory": false,
+    "cmdi": "corpus Licence"
+  },
+  {
+    "path": [
+      "Availability"
+    ],
+    "type": "text",
+    "levels": [
+      "database"
+    ],
+    "tab": "corpus",
+    "group": "corpus",
+    "label": {
+      "sv": "Tillgänglighet",
+      "en": "Availability"
+    },
+    "mandatory": false,
+    "cmdi": "corpus Availability"
+  },
+  {
+    "path": [
+      "Project"
+    ],
+    "type": "text",
+    "levels": [
+      "database"
+    ],
+    "tab": "corpus",
+    "group": "corpus",
+    "label": {
+      "sv": "Projekt",
+      "en": "Project"
+    },
+    "mandatory": false,
+    "cmdi": "corpus Project"
+  },
+  {
+    "path": [
+      "Funder"
+    ],
+    "type": "text",
+    "levels": [
+      "database"
+    ],
+    "tab": "corpus",
+    "group": "corpus",
+    "label": {
+      "sv": "Finansiär",
+      "en": "Funder"
+    },
+    "mandatory": false,
+    "cmdi": "corpus Funder"
+  },
+  {
+    "path": [
+      "GrantNumber"
+    ],
+    "type": "text",
+    "levels": [
+      "database"
+    ],
+    "tab": "corpus",
+    "group": "corpus",
+    "label": {
+      "sv": "Bidragsnummer",
+      "en": "Grant number"
+    },
+    "mandatory": false,
+    "cmdi": "corpus Funding"
+  },
+  {
+    "path": [
+      "Website"
+    ],
+    "type": "text",
+    "levels": [
+      "database"
+    ],
+    "tab": "corpus",
+    "group": "corpus",
+    "label": {
+      "sv": "Webbplats",
+      "en": "Website"
+    },
+    "mandatory": false,
+    "cmdi": "corpus Website"
+  },
+  {
+    "path": [
+      "Country"
+    ],
+    "type": "text",
+    "levels": [
+      "database"
+    ],
+    "tab": "corpus",
+    "group": "corpus",
+    "label": {
+      "sv": "Land",
+      "en": "Country"
+    },
+    "mandatory": false,
+    "cmdi": "corpus Country"
+  },
+  {
+    "path": [
+      "CountryCode"
+    ],
+    "type": "suggest",
+    "levels": [
+      "database"
+    ],
+    "tab": "corpus",
+    "group": "corpus",
+    "label": {
+      "sv": "Landskod",
+      "en": "Country code"
+    },
+    "vocabulary": "country",
+    "mandatory": false,
+    "cmdi": "corpus Country code"
+  },
+  {
+    "path": [
+      "Speaker"
+    ],
+    "type": "text",
+    "levels": [
+      "database",
+      "session",
+      "bundle"
+    ],
+    "tab": "speaker",
+    "group": "speaker",
+    "label": {
+      "sv": "Talarkod",
+      "en": "Speaker code"
+    },
+    "mandatory": false,
+    "cmdi": "actor Name"
+  },
+  {
+    "path": [
+      "Gender"
+    ],
+    "type": "enum",
+    "levels": [
+      "database",
+      "session",
+      "bundle"
+    ],
+    "tab": "speaker",
+    "group": "speaker",
+    "label": {
+      "sv": "Kön",
+      "en": "Gender"
+    },
+    "vocabulary": "sex",
+    "mandatory": false,
+    "cmdi": "actor Sex"
+  },
+  {
+    "path": [
+      "Age"
+    ],
+    "type": "number",
+    "levels": [
+      "database",
+      "session",
+      "bundle"
+    ],
+    "tab": "speaker",
+    "group": "speaker",
+    "label": {
+      "sv": "Ålder",
+      "en": "Age"
+    },
+    "mandatory": false,
+    "cmdi": "actor Age"
+  },
+  {
+    "path": [
+      "Language"
+    ],
+    "type": "suggest",
+    "levels": [
+      "database",
+      "session",
+      "bundle"
+    ],
+    "tab": "speaker",
+    "group": "speaker",
+    "label": {
+      "sv": "Språk",
+      "en": "Language"
+    },
+    "vocabulary": "language",
+    "mandatory": true,
+    "cmdi": "SubjectLanguages"
+  },
+  {
+    "path": [
+      "Dialect"
+    ],
+    "type": "text",
+    "levels": [
+      "database",
+      "session",
+      "bundle"
+    ],
+    "tab": "speaker",
+    "group": "speaker",
+    "label": {
+      "sv": "Dialekt",
+      "en": "Dialect"
+    },
+    "mandatory": false,
+    "cmdi": "actor Dialect"
+  },
+  {
+    "path": [
+      "Education"
+    ],
+    "type": "text",
+    "levels": [
+      "database",
+      "session",
+      "bundle"
+    ],
+    "tab": "speaker",
+    "group": "speaker",
+    "label": {
+      "sv": "Utbildning",
+      "en": "Education"
+    },
+    "mandatory": false,
+    "cmdi": "actor Education"
+  },
+  {
+    "path": [
+      "Profession"
+    ],
+    "type": "text",
+    "levels": [
+      "database",
+      "session",
+      "bundle"
+    ],
+    "tab": "speaker",
+    "group": "speaker",
+    "label": {
+      "sv": "Yrke",
+      "en": "Profession"
+    },
+    "mandatory": false,
+    "cmdi": "actor Profession"
+  },
+  {
+    "path": [
+      "recording",
+      "date"
+    ],
+    "type": "date",
+    "levels": [
+      "database",
+      "session",
+      "bundle"
+    ],
+    "tab": "speaker",
+    "group": "recording",
+    "label": {
+      "sv": "Inspelningsdatum",
+      "en": "Recording date"
+    },
+    "mandatory": true,
+    "cmdi": "RecordingDate"
+  },
+  {
+    "path": [
+      "recording",
+      "time"
+    ],
+    "type": "time",
+    "levels": [
+      "database",
+      "session",
+      "bundle"
+    ],
+    "tab": "speaker",
+    "group": "recording",
+    "label": {
+      "sv": "Inspelningstid",
+      "en": "Recording time"
+    },
+    "mandatory": false,
+    "cmdi": "RecordingTime"
+  },
+  {
+    "path": [
+      "Environment"
+    ],
+    "type": "enum",
+    "levels": [
+      "database",
+      "session",
+      "bundle"
+    ],
+    "tab": "speaker",
+    "group": "recording",
+    "label": {
+      "sv": "Miljö",
+      "en": "Environment"
+    },
+    "vocabulary": "environment",
+    "mandatory": true,
+    "cmdi": "Environment"
+  },
+  {
+    "path": [
+      "AcousticBackground"
+    ],
+    "type": "enum",
+    "levels": [
+      "database",
+      "session",
+      "bundle"
+    ],
+    "tab": "speaker",
+    "group": "recording",
+    "label": {
+      "sv": "Akustisk bakgrund",
+      "en": "Acoustic background"
+    },
+    "vocabulary": "acousticBackground",
+    "mandatory": false,
+    "cmdi": "AcousticBackground"
+  },
+  {
+    "path": [
+      "recording",
+      "equipment"
+    ],
+    "type": "enum",
+    "levels": [
+      "database",
+      "session",
+      "bundle"
+    ],
+    "tab": "speaker",
+    "group": "recording",
+    "label": {
+      "sv": "Upptagningsenhet",
+      "en": "Capture device"
+    },
+    "vocabulary": "captureDevice",
+    "mandatory": false,
+    "cmdi": "CaptureDevice"
+  },
+  {
+    "path": [
+      "recording",
+      "location"
+    ],
+    "type": "text",
+    "levels": [
+      "database",
+      "session",
+      "bundle"
+    ],
+    "tab": "speaker",
+    "group": "recording",
+    "label": {
+      "sv": "Plats och land",
+      "en": "Location"
+    },
+    "mandatory": false,
+    "cmdi": "Location"
+  },
+  {
+    "path": [
+      "Content",
+      "Genre"
+    ],
+    "type": "textlist",
+    "levels": [
+      "database",
+      "session",
+      "bundle"
+    ],
+    "tab": "content",
+    "group": "content",
+    "label": {
+      "sv": "Genre",
+      "en": "Genre"
+    },
+    "mandatory": false,
+    "cmdi": "Content Genre"
+  },
+  {
+    "path": [
+      "Content",
+      "Task"
+    ],
+    "type": "textlist",
+    "levels": [
+      "database",
+      "session",
+      "bundle"
+    ],
+    "tab": "content",
+    "group": "content",
+    "label": {
+      "sv": "Uppgift",
+      "en": "Task"
+    },
+    "mandatory": false,
+    "cmdi": "Content Task"
+  },
+  {
+    "path": [
+      "Content",
+      "PlanningType"
+    ],
+    "type": "enum",
+    "levels": [
+      "database",
+      "session",
+      "bundle"
+    ],
+    "tab": "content",
+    "group": "content",
+    "label": {
+      "sv": "Planering",
+      "en": "Planning"
+    },
+    "vocabulary": "planningType",
+    "mandatory": false,
+    "cmdi": "Content PlanningType"
+  },
+  {
+    "path": [
+      "recording",
+      "stimulus"
+    ],
+    "type": "text",
+    "levels": [
+      "database",
+      "session",
+      "bundle"
+    ],
+    "tab": "content",
+    "group": "content",
+    "label": {
+      "sv": "Stimulus",
+      "en": "Stimulus"
+    },
+    "mandatory": false,
+    "cmdi": null
+  },
+  {
+    "path": [
+      "recording",
+      "repetition"
+    ],
+    "type": "integer",
+    "levels": [
+      "database",
+      "session",
+      "bundle"
+    ],
+    "tab": "content",
+    "group": "content",
+    "label": {
+      "sv": "Repetition",
+      "en": "Repetition"
+    },
+    "mandatory": false,
+    "cmdi": null
+  }
+]

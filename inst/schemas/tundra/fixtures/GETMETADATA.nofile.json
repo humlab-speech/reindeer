@@ -1,0 +1,97 @@
+{
+  "request": {
+    "id": 1,
+    "type": "GETMETADATA",
+    "payload": {
+      "scope": {
+        "level": "bundle",
+        "session": "0000",
+        "bundle": "msajc022"
+      },
+      "changes": []
+    }
+  },
+  "reply": {
+    "id": 1,
+    "ok": true,
+    "data": {
+      "scope": {
+        "level": "bundle",
+        "session": "0000",
+        "bundle": "msajc022"
+      },
+      "file": "0000_ses/msajc022_bndl/METADATA.json",
+      "hash": null,
+      "entries": [
+        {
+          "path": [
+            "AcousticBackground"
+          ],
+          "value": "quiet",
+          "origin": "session"
+        },
+        {
+          "path": [
+            "Age"
+          ],
+          "value": 35,
+          "origin": "database"
+        },
+        {
+          "path": [
+            "Dialect"
+          ],
+          "value": "Australian English",
+          "origin": "session"
+        },
+        {
+          "path": [
+            "Gender"
+          ],
+          "value": "Male",
+          "origin": "database"
+        },
+        {
+          "path": [
+            "Keywords"
+          ],
+          "value": [
+            "fieldwork"
+          ],
+          "origin": "database"
+        },
+        {
+          "path": [
+            "Language"
+          ],
+          "value": "eng",
+          "origin": "session"
+        },
+        {
+          "path": [
+            "Speaker"
+          ],
+          "value": "AE-M1",
+          "origin": "session"
+        },
+        {
+          "path": [
+            "dsp",
+            "windowShift"
+          ],
+          "value": 5,
+          "origin": "session"
+        },
+        {
+          "path": [
+            "recording",
+            "location"
+          ],
+          "value": "Umeå",
+          "origin": "database"
+        }
+      ],
+      "reach": []
+    }
+  }
+}

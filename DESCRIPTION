@@ -67,7 +67,7 @@ Suggests:
     DT
 Remotes:
   github::humlab-speech/superassp,
-  github::humlab-speech/pladdrr,
+  github::humlab-speech/pladdrr@v5.2.0,
 RdMacros: Rdpack
 Roxygen: list(markdown = TRUE)
 Depends: 

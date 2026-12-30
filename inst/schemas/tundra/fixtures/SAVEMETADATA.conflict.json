@@ -1,0 +1,54 @@
+{
+  "request": {
+    "id": 1,
+    "type": "SAVEMETADATA",
+    "payload": {
+      "changes": [
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc015"
+          },
+          "path": [
+            "Environment"
+          ],
+          "op": "set",
+          "value": "studio"
+        }
+      ],
+      "files": [
+        {
+          "scope": {
+            "level": "bundle",
+            "session": "0000",
+            "bundle": "msajc015"
+          },
+          "file": "0000_ses/msajc015_bndl/METADATA.json",
+          "hash": "$stale"
+        }
+      ]
+    }
+  },
+  "reply": {
+    "id": 1,
+    "ok": false,
+    "error": {
+      "code": "CONFLICT",
+      "message": "$text",
+      "details": {
+        "files": [
+          {
+            "scope": {
+              "level": "bundle",
+              "session": "0000",
+              "bundle": "msajc015"
+            },
+            "file": "0000_ses/msajc015_bndl/METADATA.json",
+            "hash": "$hash"
+          }
+        ]
+      }
+    }
+  }
+}

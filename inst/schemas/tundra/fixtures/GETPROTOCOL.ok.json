@@ -1,0 +1,25 @@
+{
+  "request": {
+    "id": 1,
+    "type": "GETPROTOCOL",
+    "payload": {}
+  },
+  "reply": {
+    "id": 1,
+    "ok": true,
+    "data": {
+      "protocol": "tundra",
+      "version": 1,
+      "database": "ae",
+      "features": [
+        "metadata",
+        "parameters",
+        "table",
+        "cmdi",
+        "excel",
+        "media",
+        "artic"
+      ]
+    }
+  }
+}
