@@ -205,3 +205,14 @@ test_that("option names that never changed do not warn as deprecated", {
   expect_warning(reindeer:::.artic_args(list(autoOpenURL = ""), "annotate"),
                  class = "reindeer_deprecated")
 })
+
+test_that("auto_open_url = FALSE starts the server without opening a page", {
+  skip_if_not_installed("httpuv")
+  opened <- FALSE
+  testthat::local_mocked_bindings(browseURL = function(...) opened <<- TRUE, .package = "utils")
+  testthat::local_mocked_bindings(startServer = function(host, port, app) NULL, .package = "httpuv")
+  expect_no_error(suppressMessages(
+    annotate(create_isolated_ae_corpus(), app_dir = stub_artic(),
+             auto_open_url = FALSE, use_viewer = FALSE)))
+  expect_false(opened)
+})

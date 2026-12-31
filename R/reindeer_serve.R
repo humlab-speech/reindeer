@@ -588,7 +588,8 @@
   options(reindeer.serve_handle = server)
 
   # Auto-open browser
-  if (length(autoOpenURL) != 0 && autoOpenURL != "") {
+  # FALSE, NULL and "" all mean: do not open a page
+  if (is.character(autoOpenURL) && length(autoOpenURL) == 1L && nzchar(autoOpenURL)) {
     viewer <- getOption("viewer")
 
     if (useViewer && requireNamespace("rstudioapi", quietly = TRUE) && rstudioapi::isAvailable()) {
