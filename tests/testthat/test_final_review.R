@@ -138,3 +138,25 @@ test_that("import reads no file for a session or bundle the corpus does not have
   refuse(data.frame(session = character(), bundle = character()),
          data.frame(session = "../x", Speaker = "a"), "Unknown session")
 })
+
+test_that("an unrelated write does not add null fields to arrays of objects", {
+  corp <- create_isolated_ae_corpus()
+  dir <- file.path(corp@basePath, "0000_ses", "msajc003_bndl")
+  file <- file.path(dir, "METADATA.json")
+  writeLines(paste0(
+    '{"team":[{"name":"A","role":"pi"},{"name":"B"}],',
+    '"items":[{},{"a":1}],',
+    '"deep":{"list":[{"in":{"x":1,"y":2},"sub":[{"p":1},{"q":2}]},{"in":{"x":3}},{"v":[1,2]}]}}'),
+    file)
+  reindeer:::gather_metadata(corp, verbose = FALSE)
+  read <- function() jsonlite::read_json(file)[c("team", "items", "deep")]
+  cache <- function() {
+    DBI::dbGetQuery(reindeer:::get_corpus_connection(corp),
+      "SELECT field_value FROM metadata_bundle WHERE bundle = 'msajc003'
+       AND field_name IN ('team', 'items', 'deep') ORDER BY field_name")$field_value
+  }
+  before <- read()
+  set_metadata(corp, list(Other = "y"), session = "0000", bundle = "msajc003")
+  expect_identical(read(), before)
+  expect_false(any(grepl("null", cache())))
+})

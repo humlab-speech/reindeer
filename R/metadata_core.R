@@ -524,9 +524,28 @@ process_metadata_list <- function(con, db_uuid, session, bundle, meta_list, leve
 #' Does `x` need .verbatim_whole() to change anything?
 #' @noRd
 .needs_verbatim <- function(x) {
-  if (inherits(x, "json")) return(TRUE)
+  if (inherits(x, "json") || is.data.frame(x)) return(TRUE)
   if (is.list(x)) return(any(vapply(x, .needs_verbatim, logical(1))))
   is.double(x) && !is.object(x) && any(.is_large_whole(x))
+}
+
+#' One data frame row as an object, without its missing cells
+#'
+#' Arrays of objects are read as data frames, where a key an object did not
+#' have is an `NA` cell. Writing it as `null` would add the key to the file.
+#' @noRd
+.verbatim_row <- function(x, i) {
+  row <- lapply(x, function(column) {
+    if (is.data.frame(column)) {
+      nested <- .verbatim_row(column, i)
+      # empty here but not for lack of columns: this row had no such object
+      if (length(nested) == 0L && length(column) > 0L) NULL else nested
+    } else if (length(dim(column)) == 2L) .verbatim_whole(column[i, ])
+    else .verbatim_whole(column[[i]])
+  })
+  row[!vapply(row, function(v) {
+    is.null(v) || (is.atomic(v) && length(v) == 1L && is.na(v))
+  }, logical(1))]
 }
 
 #' Prepare a value for `toJSON(digits = NA, json_verbatim = TRUE)`
@@ -539,17 +558,7 @@ process_metadata_list <- function(con, db_uuid, session, bundle, meta_list, leve
   if (!.needs_verbatim(x)) return(x)
   if (inherits(x, "json")) x <- unclass(x)
   if (is.data.frame(x)) {
-    # one object per row, without its missing values, as jsonlite writes it
-    return(lapply(seq_len(nrow(x)), function(i) {
-      row <- lapply(x, function(column) {
-        if (is.data.frame(column)) column[i, , drop = FALSE]
-        else if (length(dim(column)) == 2L) column[i, ]
-        else column[[i]]
-      })
-      .verbatim_whole(row[!vapply(row, function(v) {
-        is.atomic(v) && length(v) == 1L && is.na(v)
-      }, logical(1))])
-    }))
+    return(lapply(seq_len(nrow(x)), function(i) .verbatim_row(x, i)))
   }
   if (is.list(x)) {
     x[] <- lapply(x, .verbatim_whole)
