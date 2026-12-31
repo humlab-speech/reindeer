@@ -515,36 +515,62 @@ process_metadata_list <- function(con, db_uuid, session, bundle, meta_list, leve
   })
 }
 
-#' Shortest text that reads back as exactly the same double
-#'
-#' Whole numbers up to 2^53 are written out in full.
+#' Is `x` a whole number that jsonlite's 15 significant digits would round?
 #' @noRd
-.number_text <- function(x) {
-  if (x == trunc(x) && abs(x) <= 2^53) return(sprintf("%.0f", x))
-  for (digits in 15:16) {
-    text <- sprintf("%.*g", digits, x)
-    if (as.numeric(text) == x) return(text)
-  }
-  sprintf("%.17g", x)
+.is_large_whole <- function(x) {
+  is.finite(x) & abs(x) >= 1e15 & abs(x) <= 2^53 & x == trunc(x)
 }
 
-#' `jsonlite::toJSON()` for metadata: no number loses precision
+#' Does `x` need .verbatim_whole() to change anything?
+#' @noRd
+.needs_verbatim <- function(x) {
+  if (inherits(x, "json")) return(TRUE)
+  if (is.list(x)) return(any(vapply(x, .needs_verbatim, logical(1))))
+  is.double(x) && !is.object(x) && any(.is_large_whole(x))
+}
+
+#' Prepare a value for `toJSON(digits = NA, json_verbatim = TRUE)`
 #'
-#' jsonlite offers 15 significant digits, which rounds large whole numbers, or
-#' a fixed 17, which writes 0.1 as 0.10000000000000001. So write 17 and shorten
-#' each number. Strings are matched too, so that digits inside them are skipped.
+#' Large whole numbers become verbatim JSON holding all their digits; every
+#' other number is left to jsonlite. A `"json"` class that came in with the
+#' value is removed, so that only those numbers are ever written verbatim.
+#' @noRd
+.verbatim_whole <- function(x) {
+  if (!.needs_verbatim(x)) return(x)
+  if (inherits(x, "json")) x <- unclass(x)
+  if (is.data.frame(x)) {
+    # one object per row, without its missing values, as jsonlite writes it
+    return(lapply(seq_len(nrow(x)), function(i) {
+      row <- lapply(x, function(column) {
+        if (is.data.frame(column)) column[i, , drop = FALSE]
+        else if (length(dim(column)) == 2L) column[i, ]
+        else column[[i]]
+      })
+      .verbatim_whole(row[!vapply(row, function(v) {
+        is.atomic(v) && length(v) == 1L && is.na(v)
+      }, logical(1))])
+    }))
+  }
+  if (is.list(x)) {
+    x[] <- lapply(x, .verbatim_whole)
+    return(x)
+  }
+  if (!is.double(x)) return(x)
+  if (length(dim(x)) > 1L) {
+    return(lapply(unname(asplit(x, 1L)), function(row) {
+      .verbatim_whole(if (length(dim(row)) > 1L) row else as.list(row))
+    }))
+  }
+  if (length(x) != 1L) return(lapply(as.vector(x), .verbatim_whole))
+  if (!.is_large_whole(x)) return(unname(x))
+  structure(sprintf("%.0f", x), class = "json")
+}
+
+#' `jsonlite::toJSON()` for metadata
 #' @noRd
 .metadata_json <- function(x, ...) {
-  json <- as.character(jsonlite::toJSON(x, auto_unbox = TRUE,
-                                        digits = I(17), ...))
-  tokens <- gregexpr(
-    '"(?:[^"\\\\]++|\\\\.)*+"|-?[0-9]+(?:[.][0-9]+)?(?:[eE][+-]?[0-9]+)?',
-    json, perl = TRUE)
-  regmatches(json, tokens) <- list(vapply(
-    regmatches(json, tokens)[[1L]],
-    function(t) if (startsWith(t, '"')) t else .number_text(as.numeric(t)),
-    character(1), USE.NAMES = FALSE))
-  json
+  as.character(jsonlite::toJSON(.verbatim_whole(x), auto_unbox = TRUE,
+                                digits = NA, json_verbatim = TRUE, ...))
 }
 
 #' Serialize a metadata value for storage
@@ -569,7 +595,8 @@ serialize_metadata_value <- function(value) {
   } else if (is.integer(value)) {
     return(list(value = as.character(value), type = "integer"))
   } else if (is.numeric(value)) {
-    text <- if (is.finite(value)) .number_text(value) else as.character(value)
+    text <- if (.is_large_whole(value)) sprintf("%.0f", value)
+            else as.character(value)
     return(list(value = text, type = "numeric"))
   } else if (inherits(value, "Date")) {
     return(list(value = as.character(value), type = "date"))

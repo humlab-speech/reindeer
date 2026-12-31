@@ -417,8 +417,8 @@ test_that("whole numbers are written exactly, fractions as short as before", {
     expect_match(text, "\"id\": 1234567890123456,", fixed = TRUE)
     expect_match(text, "\"max\": 9007199254740992,", fixed = TRUE)
     expect_match(text, "\"tenth\": 0.1,", fixed = TRUE)
-    expect_match(text, "[1234567890123456, 0.123456789, 5214.5678]",
-                 fixed = TRUE)
+    expect_match(
+      text, "1234567890123456,\\s*0[.]123456789,\\s*5214[.]5678\\s*\\]")
     expect_identical(
       jsonlite::read_json(f, simplifyVector = TRUE)[names(values)], values)
     m <- bundle_meta(fx)
@@ -435,4 +435,54 @@ test_that("whole numbers are written exactly, fractions as short as before", {
     rescan(fx$corp)
     expect_equal(cache_rows(fx$corp), before)
   }
+})
+
+round_trip <- function(x) {
+  f <- withr::local_tempfile(fileext = ".json")
+  reindeer:::.write_metadata_file(x, f)
+  text <- paste(readLines(f), collapse = "\n")
+  expect_true(jsonlite::validate(text))
+  reindeer:::.read_metadata_file(f)
+}
+
+test_that("decimals are written and read back unchanged", {
+  withr::local_seed(1)
+  values <- c(sample(1e6, 3000) / 100, sample(1e8, 3000) / 1e4,
+              9696.0957, 94.47)
+  scalars <- stats::setNames(as.list(values),
+                             paste0("v", seq_along(values)))
+  expect_identical(lapply(round_trip(scalars), as.numeric), scalars)
+  expect_identical(round_trip(list(a = values))$a, values)
+  # a large whole number in the same array must not change the others
+  mixed <- c(2^53, values)
+  expect_identical(round_trip(list(a = mixed))$a, mixed)
+  cached <- reindeer:::serialize_metadata_value(mixed)$value
+  expect_identical(jsonlite::fromJSON(cached), mixed)
+})
+
+test_that("large whole numbers stay exact in any structure", {
+  x <- list(nested = list(a = list(b = 1234567890123456)),
+            negative = -2^53,
+            matrix = matrix(c(2^53, 1, 2, 1234567890123456), 2),
+            frame = data.frame(id = c(2^53, NA), name = c("a", "b")),
+            gap = c(2^53, NA))
+  back <- round_trip(x)
+  expect_identical(back$nested, x$nested)
+  expect_identical(back$negative, x$negative)
+  expect_identical(back$matrix, x$matrix)
+  expect_identical(back$frame, x$frame)
+  expect_identical(back$gap[1], 2^53)
+})
+
+test_that("double.xmax gives valid JSON", {
+  round_trip(list(big = .Machine$double.xmax))
+})
+
+test_that("a string is never written as raw JSON", {
+  x <- list(a = structure('{"evil":1}', class = "json"),
+            b = list(structure("[1]", class = "json")),
+            id = 2^53)
+  back <- round_trip(x)
+  expect_identical(back$a, '{"evil":1}')
+  expect_identical(as.character(back$b), "[1]")
 })
