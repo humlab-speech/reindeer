@@ -561,7 +561,7 @@ create_media_session_cmdi <- function(corpus, session, bundle = NULL,
     act <- A(acts, "media-session-actor")               # actor fields, in order
     A(act, "Role", "speaker")
     if (.nz(a$id))         A(act, "Name", a$id)
-    age <- suppressWarnings(as.numeric(a$age))
+    age <- if (is.null(a$age)) NA_real_ else suppressWarnings(as.numeric(a$age))
     if (!is.na(age))       A(act, "Age", age)            # xs:decimal
     A(act, "Sex", .map_sex(a$gender %or_empty% a$sex))         # enum
     if (.nz(a$education))  A(act, "Education", a$education)
@@ -615,13 +615,15 @@ create_media_session_cmdi <- function(corpus, session, bundle = NULL,
 
 #' Display name for a language code or name
 #'
-#' The vocabulary label of the resolved code; else the code itself for an
-#' unlisted code, or the title-cased input for an unlisted name.
+#' NULL, NA and "" give "Undetermined". Otherwise the vocabulary label of the
+#' resolved code. Without a label: the code itself for an unlisted code, else
+#' the input as typed (title-cased for a mapped name) so a user's text is kept.
 #' @keywords internal
 #' @noRd
 .iso639_name <- function(language) {
   if (!.nz(language)) return("Undetermined")
   code <- .iso639_3(language)
+  if (code == "und" && tolower(language) != "und") return(language)
   label <- .iso639_labels()[code]
   if (!is.na(label)) return(unname(label))
   if (identical(code, tolower(language))) return(code)

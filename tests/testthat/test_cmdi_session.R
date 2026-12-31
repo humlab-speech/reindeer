@@ -128,3 +128,33 @@ test_that("corpus record accepts an ISO code without erroring", {
   expect_equal(xml2::xml_text(xml2::xml_find_first(
     doc, "//*[local-name()='iso-639-3-code']")), "swe")
 })
+
+test_that(".iso639_name keeps the typed name of an unlisted language", {
+  expect_equal(reindeer:::.iso639_name("Arabic"), "Arabic")
+  expect_equal(reindeer:::.iso639_name("nor"), "nor")
+  expect_equal(reindeer:::.iso639_name("Norwegian"), "Norwegian")
+  expect_equal(reindeer:::.iso639_name("swe"), "Swedish")
+  expect_equal(reindeer:::.iso639_name("und"), "Undetermined")
+  expect_equal(reindeer:::.iso639_name(NULL), "Undetermined")
+  expect_equal(reindeer:::.iso639_name(NA_character_), "Undetermined")
+  expect_equal(reindeer:::.iso639_name(""), "Undetermined")
+})
+
+test_that("session and bundle records without Age omit the Age element", {
+  withr::local_options(reindeer.auto_cmdi = FALSE)
+  ae <- create_isolated_ae_corpus()
+  add_metadata(ae, list(Gender = "Male", Language = "eng"), session = "0000")
+  p <- withr::local_tempfile(fileext = ".xml")
+  reindeer:::create_media_session_cmdi(ae, session = "0000", output_file = p)
+  doc <- xml2::read_xml(p)
+  expect_length(xml2::xml_find_all(doc, "//cmdp:media-session-actor/cmdp:Age", ns = ms_ns), 0)
+  expect_equal(xml2::xml_text(xml2::xml_find_first(
+    doc, "//cmdp:Language/cmdp:LanguageName", ns = ms_ns)), "English")
+
+  pb <- withr::local_tempfile(fileext = ".xml")
+  reindeer:::create_media_session_cmdi(ae, session = "0000", bundle = "msajc003",
+                                       output_file = pb)
+  docb <- xml2::read_xml(pb)
+  expect_length(xml2::xml_find_all(docb, "//cmdp:media-session-actor/cmdp:Age", ns = ms_ns), 0)
+  expect_length(xml2::xml_find_all(docb, "//cmdp:media-annotation-bundle", ns = ms_ns), 1)
+})

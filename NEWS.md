@@ -2,7 +2,9 @@
 
 - Fixed: CMDI export accepts ISO 639-3 codes (`"eng"`, `"swe"`) as well as
   language names. Unlisted values resolve to `"und"` instead of erroring, and
-  the language name comes from the shipped vocabulary.
+  the language name comes from the shipped vocabulary. An unlisted name keeps
+  the text as typed. A session or bundle with no `Age` omits the Age element
+  instead of erroring.
 - Fixed: metadata writes keep `METADATA.json` and the cache equal. A second
   write to a nested field no longer drops the first from `get_metadata()`,
   setting a field to `NULL` brings back the inherited value instead of
