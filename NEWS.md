@@ -2,7 +2,9 @@
 
 - Fixed: a workbook from `export_metadata()` can be imported again. Nested
   fields get one column each (`recording.date`), and only cells that differ from
-  the metadata files are written. Import now needs the readxl package.
+  the metadata files are written. Import now needs the readxl package. Header
+  names with spaces are kept as typed (`Native language` used to be imported as
+  `Native.language`).
 - Fixed: CMDI export accepts ISO 639-3 codes (`"eng"`, `"swe"`) as well as
   language names. Unlisted values resolve to `"und"` instead of erroring, and
   the language name comes from the shipped vocabulary. An unlisted name keeps

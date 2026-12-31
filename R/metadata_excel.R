@@ -121,6 +121,19 @@
   identical(.excel_text(a), .excel_text(b))
 }
 
+#' A number or boolean cell keeps the type of the stored value: over a string it
+#' is that string if it means the same, else a new string; 1 and 0 over a
+#' logical are logicals
+#' @noRd
+.excel_retype <- function(cell, old) {
+  if (!is.numeric(cell) && !is.logical(cell)) return(cell)
+  if (is.logical(old) && cell %in% c(0, 1)) return(as.logical(cell))
+  if (!is.character(old)) return(cell)
+  meant <- suppressWarnings(if (is.numeric(cell)) as.numeric(old) else as.logical(old))
+  same <- !is.na(meant) && signif(meant, 15) == signif(cell, 15)
+  if (same) old else .excel_text(cell)
+}
+
 #' The metadata a sheet row changes, compared with what the scope holds now
 #' @noRd
 .excel_changes <- function(row, current) {
@@ -133,10 +146,12 @@
   for (header in names(row)) {
     cell <- row[[header]]
     if (length(cell) == 0L || is.na(cell) || identical(cell, "")) next
-    if (.excel_same(cell, have[[header, exact = TRUE]])) next
+    old <- have[[header, exact = TRUE]]
+    cell <- .excel_retype(cell, old)
+    if (.excel_same(cell, old)) next
     path <- .excel_path(header)
     # a number retyped in a text cell stays a number
-    if (is.character(cell) && is.numeric(have[[header, exact = TRUE]])) {
+    if (is.character(cell) && is.numeric(old)) {
       number <- suppressWarnings(as.numeric(cell))
       if (!is.na(number)) cell <- number
     }

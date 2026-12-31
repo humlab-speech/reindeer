@@ -87,3 +87,45 @@ test_that("headers split only for known prefixes", {
   expect_identical(.excel_path("session"), "session")
   expect_identical(names(.excel_flatten(list(recording = list(`a.b` = 1)))), "recording")
 })
+
+test_that("a number or boolean cell never changes the type of a stored value", {
+  corp <- create_isolated_ae_corpus()
+  set_metadata(corp, list(code = "007", version = "1.10", yes = "TRUE", other = "007",
+                          flag = TRUE, off = TRUE, one = FALSE),
+               session = "0000", bundle = "msajc003")
+  f <- tempfile(fileext = ".xlsx")
+  openxlsx::write.xlsx(list(
+    bundles = data.frame(session = "0000", bundle = "msajc003", code = 7, version = 1.1,
+                         yes = TRUE, other = 8, flag = 1, off = 0, one = 0),
+    sessions = data.frame(session = character()),
+    database = data.frame()), f)
+  set_metadata(corp, f)
+  m <- jsonlite::read_json(file.path(corp@basePath, "0000_ses", "msajc003_bndl", "METADATA.json"))
+  expect_identical(m[c("code", "version", "yes", "other", "flag", "off", "one")],
+                   list(code = "007", version = "1.10", yes = "TRUE", other = "8",
+                        flag = TRUE, off = FALSE, one = FALSE))
+})
+
+test_that("editing one cell of an exported workbook changes only that value", {
+  corp <- rich_corpus()
+  files <- names(meta_files(corp))
+  bytes <- function() lapply(stats::setNames(files, files), function(p) readBin(p, "raw", file.size(p)))
+  f <- tempfile(fileext = ".xlsx")
+  export_metadata(corp, f)
+  before <- meta_files(corp)
+  raw_before <- bytes()
+
+  wb <- openxlsx::loadWorkbook(f)
+  sheet <- openxlsx::read.xlsx(f, sheet = "sessions")
+  openxlsx::writeData(wb, "sessions", 31, startCol = match("Age", names(sheet)),
+                      startRow = match("0000", sheet$session) + 1L, colNames = FALSE)
+  openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
+  set_metadata(corp, f)
+
+  edited <- grep("0000_ses/METADATA\\.json$", files, value = TRUE)
+  expect_length(edited, 1L)
+  expected <- before[[edited]]
+  expected$Age <- 31L
+  expect_identical(meta_files(corp)[[edited]], expected)
+  expect_identical(bytes()[files != edited], raw_before[files != edited])
+})
