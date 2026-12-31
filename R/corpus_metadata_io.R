@@ -29,9 +29,9 @@
 
 #' Read a metadata file, aborting with a classed error naming it if malformed
 #' @noRd
-.read_metadata_file <- function(path) {
+.read_metadata_file <- function(path, simplifyVector = TRUE) {
   tryCatch(
-    read_json_fast(path, simplifyVector = TRUE),
+    read_json_fast(path, simplifyVector = simplifyVector),
     error = function(e) {
       cli::cli_abort(
         c("Cannot parse metadata file {.path {path}}.", "x" = conditionMessage(e)),

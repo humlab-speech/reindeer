@@ -1,19 +1,50 @@
-#' Raw per-level metadata as a wide, typed table (one row per scope)
+#' Metadata of one scope as its file holds it (arrays stay arrays)
 #' @noRd
-.raw_level_wide <- function(con, sql, db_uuid, keys, scopes) {
-  long <- DBI::dbGetQuery(con, sql, params = list(db_uuid))
-  out <- as.data.frame(scopes, stringsAsFactors = FALSE)
-  if (nrow(long) == 0L) return(out)
-  types <- tapply(long$field_type, long$field_name, .resolve_field_type)
-  wide <- as.data.frame(data.table::dcast(
-    data.table::as.data.table(long), stats::as.formula(paste(paste(keys, collapse = " + "), "~ field_name")),
-    value.var = "field_value", fun.aggregate = function(x) x[1]))
-  for (f in setdiff(names(wide), keys)) {
-    wide[[f]] <- switch(types[[f]],
-      numeric = as.numeric(wide[[f]]), integer = as.integer(wide[[f]]),
-      logical = as.logical(wide[[f]]), wide[[f]])
+.scope_metadata <- function(base, session = NULL, bundle = NULL) {
+  dir <- paste(c(base, if (!is.null(session)) paste0(session, "_ses"),
+                 if (!is.null(bundle)) paste0(bundle, "_bndl")), collapse = "/")
+  name <- if (!is.null(bundle)) bundle
+          else if (!is.null(session)) session
+          else sub("_emuDB$", "", basename(base))
+  f <- .resolve_metadata_file(dir, name)
+  if (is.na(f)) list() else .read_metadata_file(f, simplifyVector = FALSE)
+}
+
+#' One sheet: the key columns, then one column per field. A column holding more
+#' than one type is a list, so that every cell keeps its own.
+#' @noRd
+.excel_table <- function(keys, rows, mandatory = character()) {
+  out <- keys
+  for (h in setdiff(unique(c(unlist(lapply(rows, names)), mandatory)), names(keys))) {
+    cells <- lapply(rows, function(r) r[[h, exact = TRUE]])
+    filled <- !vapply(cells, is.null, logical(1))
+    cells[!filled] <- list(NA)
+    kinds <- unique(vapply(cells[filled], function(v) {
+      if (is.numeric(v)) "numeric" else class(v)[1]
+    }, character(1)))
+    long <- vapply(cells, function(v) is.character(v) && nchar(v) > 32767L, logical(1))
+    if (any(long)) {
+      cli::cli_abort("Field {.val {h}} is longer than an Excel cell can hold.",
+                     class = c("reindeer_metadata_error", "reindeer_error"))
+    }
+    out[[h]] <- if (length(kinds) > 1L) I(cells) else unlist(cells)
   }
-  merge(out, wide, by = keys, all.x = TRUE, sort = FALSE)[, c(keys, setdiff(names(wide), keys)), drop = FALSE]
+  out
+}
+
+#' Write a table from `.excel_table()` to a new sheet
+#' @noRd
+.excel_sheet <- function(wb, sheet, table) {
+  plain <- table
+  mixed <- which(vapply(table, inherits, logical(1), "AsIs"))
+  plain[mixed] <- list(rep(NA_character_, nrow(table)))
+  openxlsx::writeDataTable(wb, sheet, x = plain, keepNA = FALSE, withFilter = FALSE)
+  for (j in mixed) {
+    for (i in seq_len(nrow(table))) {
+      v <- table[[j]][[i]]
+      if (!is.na(v)) openxlsx::writeData(wb, sheet, v, startCol = j, startRow = i + 1L, colNames = FALSE)
+    }
+  }
 }
 
 #' Export metadata to Excel file
@@ -42,67 +73,50 @@ export_metadata <- function(corpus_obj, Excelfile, overwrite = FALSE,
   
   con <- get_connection(corpus_obj)
   db_uuid <- get_db_uuid(corpus_obj)
-  
-  # RAW bundle-level values only: inherited (session/database) values live on
-  # their own sheets, so the workbook round-trips through import_metadata()
-  # without copying inherited values down to every bundle.
-  bundle_metadata <- .raw_level_wide(
-    con, "SELECT session, bundle, field_name, field_value, field_type FROM metadata_bundle WHERE db_uuid = ? AND field_type <> 'NULL'",
-    db_uuid, c("session", "bundle"),
-    DBI::dbGetQuery(con, "SELECT session, name AS bundle FROM bundle WHERE db_uuid = ? ORDER BY session, name",
-                    params = list(db_uuid)))
-  
-  # Ensure mandatory columns exist
-  for (col in mandatory) {
-    if (!col %in% names(bundle_metadata)) {
-      bundle_metadata[[col]] <- NA
-    }
-  }
-  
-  session_metadata <- .raw_level_wide(
-    con, "SELECT session, field_name, field_value, field_type FROM metadata_session WHERE db_uuid = ? AND field_type <> 'NULL'",
-    db_uuid, "session", data.frame(session = list_sessions_from_cache(con, db_uuid)$name))
+  base <- corpus_obj@basePath
 
-  # Ensure mandatory columns in session metadata
-  for (col in mandatory) {
-    if (!col %in% names(session_metadata)) {
-      session_metadata[[col]] <- NA
-    }
-  }
-  
-  # Get database-level metadata
-  db_metadata <- DBI::dbGetQuery(con,
-    "SELECT field_name, field_value FROM metadata_database WHERE db_uuid = ? AND field_type <> 'NULL'",
-    params = list(db_uuid)
-  )
-  
-  if (nrow(db_metadata) > 0) {
-    db_df <- as.data.frame(t(db_metadata$field_value))
-    names(db_df) <- db_metadata$field_name
+  # Read from the files, which hold the exact values. Each level's own values
+  # only: inherited ones live on their own sheets, so importing the workbook
+  # does not copy them down to every bundle.
+  bundles <- DBI::dbGetQuery(con,
+    "SELECT session, name AS bundle FROM bundle WHERE db_uuid = ? ORDER BY session, name",
+    params = list(db_uuid))
+  bundle_metadata <- .excel_table(bundles, lapply(seq_len(nrow(bundles)), function(i) {
+    .excel_flatten(.scope_metadata(base, bundles$session[i], bundles$bundle[i]))
+  }), mandatory)
+
+  sessions <- data.frame(session = sort(list_sessions_from_cache(con, db_uuid)$name))
+  session_metadata <- .excel_table(sessions, lapply(sessions$session, function(s) {
+    .excel_flatten(.scope_metadata(base, s))
+  }), mandatory)
+
+  database <- .excel_flatten(.scope_metadata(base))
+  db_df <- if (length(database) > 0L) {
+    .excel_table(data.frame(row.names = 1L), list(database))
   } else {
-    db_df <- data.frame()
+    data.frame()
   }
-  
+
   # Create Excel workbook
   if (requireNamespace("openxlsx", quietly = TRUE)) {
     wb <- openxlsx::createWorkbook(paste(corpus_obj@dbName, "metadata"))
     
     # Bundles sheet
     openxlsx::addWorksheet(wb, "bundles")
-    openxlsx::writeDataTable(wb, "bundles", x = bundle_metadata, keepNA = FALSE, withFilter = FALSE)
+    .excel_sheet(wb, "bundles", bundle_metadata)
     openxlsx::freezePane(wb, "bundles", firstActiveCol = 3)
     openxlsx::setColWidths(wb, "bundles", cols = 3:30, widths = 18)
     
     # Sessions sheet
     openxlsx::addWorksheet(wb, "sessions")
-    openxlsx::writeDataTable(wb, "sessions", x = session_metadata, keepNA = FALSE, withFilter = FALSE)
+    .excel_sheet(wb, "sessions", session_metadata)
     openxlsx::freezePane(wb, "sessions", firstActiveCol = 2)
     openxlsx::setColWidths(wb, "sessions", cols = 2:30, widths = 18)
     
     # Database sheet
     openxlsx::addWorksheet(wb, "database")
     if (nrow(db_df) > 0) {
-      openxlsx::writeDataTable(wb, "database", x = db_df, keepNA = FALSE, withFilter = FALSE)
+      .excel_sheet(wb, "database", db_df)
     } else {
       openxlsx::writeComment(wb, "database", col = 1, row = 1,
         openxlsx::createComment(
@@ -123,8 +137,9 @@ export_metadata <- function(corpus_obj, Excelfile, overwrite = FALSE,
 #' Import metadata from Excel file
 #'
 #' Reads bundle, session, and database metadata from an Excel workbook
-#' (as created by \code{\link{export_metadata}}) and writes it back to
-#' the corpus JSON files and SQLite cache.
+#' (as created by \code{\link{export_metadata}}) and writes the cells that
+#' differ from the metadata files back to them and to the SQLite cache. Empty
+#' cells remove nothing.
 #'
 #' @param corpus_obj A corpus object
 #' @param Excelfile Path to Excel file to import
@@ -141,47 +156,44 @@ import_metadata <- function(corpus_obj, Excelfile) {
     cli::cli_abort("File {.path {Excelfile}} does not exist")
   }
   
-  if (!requireNamespace("openxlsx", quietly = TRUE)) {
-    cli::cli_abort("Package {.pkg openxlsx} required for Excel import")
+  if (!requireNamespace("readxl", quietly = TRUE)) {
+    cli::cli_abort("Package {.pkg readxl} required for Excel import")
   }
-  
-  # Read all sheets
-  bundle_meta <- openxlsx::read.xlsx(Excelfile, sheet = "bundles", detectDates = TRUE)
-  session_meta <- suppressWarnings(
-    openxlsx::read.xlsx(Excelfile, sheet = "sessions", detectDates = TRUE))
-  
-  tryCatch({
-    db_meta <- suppressWarnings(  # "No data found" = empty sheet, which is fine
-      openxlsx::read.xlsx(Excelfile, sheet = "database", detectDates = TRUE))
-  }, error = function(e) {
-    db_meta <<- data.frame()
-  })
-  
-  if (is.null(db_meta)) db_meta <- data.frame()
-  if (is.null(session_meta)) session_meta <- data.frame(session = character())
-  if (is.null(bundle_meta)) bundle_meta <- data.frame(session = character(), bundle = character())
+
+  # Cell by cell types: a column may hold both the text "007" and the number 7.
+  read <- function(sheet) {
+    as.data.frame(readxl::read_excel(Excelfile, sheet = sheet, col_types = "list",
+                                     trim_ws = FALSE, .name_repair = "minimal"),
+                  optional = TRUE)
+  }
+  bundle_meta <- read("bundles")
+  session_meta <- read("sessions")
+  db_meta <- if ("database" %in% readxl::excel_sheets(Excelfile)) read("database") else data.frame()
 
   # Plan every write first and validate the whole workbook: a bad row must
   # abort before the first file is touched (all-or-nothing).
   ops <- list()
-  clean <- function(df, drop) {
-    lst <- as.list(df[, !names(df) %in% drop, drop = FALSE])
-    lst[!vapply(lst, function(v) length(v) == 0L || is.na(v[1]), logical(1))]
+  row_of <- function(df, i, drop) {
+    lapply(as.list(df)[!names(df) %in% drop], function(column) column[[i]])
   }
-  for (i in seq_len(nrow(bundle_meta))) {
-    ops[[length(ops) + 1L]] <- list(
-      level = "bundle", session = bundle_meta$session[i], bundle = bundle_meta$bundle[i],
-      meta = clean(bundle_meta[i, , drop = FALSE], c("session", "bundle")))
+  key <- function(df, name, i) if (name %in% names(df)) as.character(df[[name]][[i]])
+  plan <- function(level, row, session = NULL, bundle = NULL) {
+    current <- .scope_metadata(corpus_obj@basePath, session, bundle)
+    ops[[length(ops) + 1L]] <<- list(level = level, session = session, bundle = bundle,
+                                     meta = .excel_changes(row, current))
   }
-  for (i in seq_len(nrow(session_meta))) {
-    ops[[length(ops) + 1L]] <- list(
-      level = "session", session = session_meta$session[i], bundle = NULL,
-      meta = clean(session_meta[i, , drop = FALSE], "session"))
+  if (all(c("session", "bundle") %in% names(bundle_meta))) {
+    for (i in seq_len(nrow(bundle_meta))) {
+      plan("bundle", row_of(bundle_meta, i, c("session", "bundle")),
+           key(bundle_meta, "session", i), key(bundle_meta, "bundle", i))
+    }
   }
-  if (nrow(db_meta) > 0) {
-    ops[[length(ops) + 1L]] <- list(level = "database", session = NULL, bundle = NULL,
-                                    meta = clean(db_meta[1, , drop = FALSE], character()))
+  if ("session" %in% names(session_meta)) {
+    for (i in seq_len(nrow(session_meta))) {
+      plan("session", row_of(session_meta, i, "session"), key(session_meta, "session", i))
+    }
   }
+  if (nrow(db_meta) > 0) plan("database", row_of(db_meta, 1L, character()))
   ops <- Filter(function(o) length(o$meta) > 0, ops)
   .validate_import_plan(corpus_obj, ops, bundle_meta, session_meta, Excelfile)
 
