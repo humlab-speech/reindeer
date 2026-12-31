@@ -160,3 +160,32 @@ test_that("an unrelated write does not add null fields to arrays of objects", {
   expect_identical(read(), before)
   expect_false(any(grepl("null", cache())))
 })
+
+test_that("data frames keep row names, one-column matrices and large numbers", {
+  corp <- create_isolated_ae_corpus()
+  file <- file.path(corp@basePath, "0000_ses", "msajc003_bndl", "METADATA.json")
+  writeLines(paste0(
+    '{"t":[{"a":1,"_row":"first"}],',
+    '"n":[{"v":[1,null]},{"v":[2,3]}],',
+    '"big":[{"id":1234567890123456,"in":{"id":1234567890123457}},{"b":0.1}]}'), file)
+  reindeer:::gather_metadata(corp, verbose = FALSE)
+  read <- function() jsonlite::read_json(file, bigint_as_char = TRUE)
+  before <- read()
+  write <- function(x) set_metadata(corp, x, session = "0000", bundle = "msajc003")
+  write(list(Other = "y"))
+  expect_identical(read()[names(before)], before)
+
+  write(list(r = data.frame(a = c(1, NA), row.names = c("x", "y"))))
+  expect_identical(read()$r, list(list(a = 1L, `_row` = "x"), list(`_row` = "y")))
+
+  d <- data.frame(n = 1:2)
+  d$v <- matrix(1:2)
+  write(list(m = d))
+  expect_identical(read()$m, list(list(n = 1L, v = list(1L)), list(n = 2L, v = list(2L))))
+
+  text <- structure('{"not":"json"}', class = "json")
+  d <- data.frame(n = 1)
+  d$s <- text
+  write(list(s = d))
+  expect_identical(read()$s[[1]]$s, unclass(text))
+})

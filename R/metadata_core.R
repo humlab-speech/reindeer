@@ -526,51 +526,70 @@ process_metadata_list <- function(con, db_uuid, session, bundle, meta_list, leve
 .needs_verbatim <- function(x) {
   if (inherits(x, "json") || is.data.frame(x)) return(TRUE)
   if (is.list(x)) return(any(vapply(x, .needs_verbatim, logical(1))))
-  is.double(x) && !is.object(x) && any(.is_large_whole(x))
+  is.numeric(x) && !is.object(x) && any(!is.finite(x) | .is_large_whole(x))
 }
 
-#' One data frame row as an object, without its missing cells
+#' Prepare one data frame column
 #'
-#' Arrays of objects are read as data frames, where a key an object did not
-#' have is an `NA` cell. Writing it as `null` would add the key to the file.
+#' jsonlite writes the data frame itself, so that row names and matrix columns
+#' stay as they are and a missing cell adds no key. Arrays of objects are read
+#' as data frames: an object a row did not have is an empty row of a data frame
+#' column or a `NULL` cell of a list column, which jsonlite would write as `{}`
+#' or `null`. Such a column becomes verbatim JSON with `NA` there.
 #' @noRd
-.verbatim_row <- function(x, i) {
-  row <- lapply(x, function(column) {
-    if (is.data.frame(column)) {
-      nested <- .verbatim_row(column, i)
-      # empty here but not for lack of columns: this row had no such object
-      if (length(nested) == 0L && length(column) > 0L) NULL else nested
-    } else if (length(dim(column)) == 2L) .verbatim_whole(column[i, ])
-    else .verbatim_whole(column[[i]])
-  })
-  row[!vapply(row, function(v) {
-    is.null(v) || (is.atomic(v) && length(v) == 1L && is.na(v))
-  }, logical(1))]
+.verbatim_column <- function(x) {
+  if (inherits(x, "json")) x <- unclass(x)
+  cell <- function(v) .metadata_json(v)
+  if (is.data.frame(x)) {
+    text <- vapply(seq_len(nrow(x)), function(i) {
+      sub("^\\[(.*)\\]$", "\\1", cell(x[i, , drop = FALSE]))
+    }, character(1))
+    if (length(x) == 0L || !any(text == "{}")) return(.verbatim_whole(x))
+    text[text == "{}"] <- NA
+  } else if (is.list(x)) {
+    absent <- vapply(x, is.null, logical(1))
+    if (!any(absent)) return(.verbatim_whole(x))
+    text <- rep(NA_character_, length(x))
+    text[!absent] <- vapply(x[!absent], cell, character(1))
+  } else if (!is.numeric(x) || is.object(x)) {
+    return(x)
+  } else if (length(dim(x)) == 2L) {
+    if (!.needs_verbatim(x)) return(x)
+    return(lapply(seq_len(nrow(x)), function(i) .verbatim_whole(as.list(x[i, ]))))
+  } else {
+    if (!any(.is_large_whole(x), na.rm = TRUE)) return(x)
+    text <- rep(NA_character_, length(x))
+    text[!is.na(x)] <- vapply(x[!is.na(x)], cell, character(1))
+  }
+  structure(text, class = "json")
 }
 
 #' Prepare a value for `toJSON(digits = NA, json_verbatim = TRUE)`
 #'
-#' Large whole numbers become verbatim JSON holding all their digits; every
-#' other number is left to jsonlite. A `"json"` class that came in with the
-#' value is removed, so that only those numbers are ever written verbatim.
+#' Large whole numbers become verbatim JSON holding all their digits, and a
+#' missing number outside a data frame becomes `null` (jsonlite would write
+#' `"NA"`); every other number is left to jsonlite. A `"json"` class that came in with the
+#' value is removed, so that only JSON made here is ever written verbatim.
 #' @noRd
 .verbatim_whole <- function(x) {
   if (!.needs_verbatim(x)) return(x)
   if (inherits(x, "json")) x <- unclass(x)
   if (is.data.frame(x)) {
-    return(lapply(seq_len(nrow(x)), function(i) .verbatim_row(x, i)))
+    for (k in seq_along(x)) x[[k]] <- .verbatim_column(x[[k]])
+    return(x)
   }
   if (is.list(x)) {
     x[] <- lapply(x, .verbatim_whole)
     return(x)
   }
-  if (!is.double(x)) return(x)
+  if (!is.numeric(x)) return(x)
   if (length(dim(x)) > 1L) {
     return(lapply(unname(asplit(x, 1L)), function(row) {
       .verbatim_whole(if (length(dim(row)) > 1L) row else as.list(row))
     }))
   }
   if (length(x) != 1L) return(lapply(as.vector(x), .verbatim_whole))
+  if (!is.finite(x)) return(NA)
   if (!.is_large_whole(x)) return(unname(x))
   structure(sprintf("%.0f", x), class = "json")
 }
@@ -580,7 +599,7 @@ process_metadata_list <- function(con, db_uuid, session, bundle, meta_list, leve
 .metadata_json <- function(x, ...) {
   as.character(jsonlite::toJSON(.verbatim_whole(x), auto_unbox = TRUE,
                                 digits = NA, json_verbatim = TRUE,
-                                null = "null", na = "null", ...))
+                                null = "null", ...))
 }
 
 #' Serialize a metadata value for storage
