@@ -81,3 +81,77 @@ test_that("global-env routines depend on the globals and helpers they use (F1.2)
   assign("..k", 1, env); assign("..h", function(x) x + 2, env)
   expect_false(identical(id1, reindeer:::.fn_identity(f)))
 })
+
+# superassp routines are S7 generics: the generic's own body is only
+# S7_dispatch(), so the identity has to come from the registered methods.
+
+trk <- function(name) getExportedValue("superassp", name)
+
+test_that("superassp routines with the same formals have distinct identities", {
+  skip_if_no_superassp()
+  ids <- vapply(c("trk_arf", "trk_lar", "trk_rfc", "trk_lpc"),
+                function(n) reindeer:::.fn_identity(trk(n)), character(1))
+  expect_identical(anyDuplicated(ids), 0L)
+  expect_false(identical(reindeer:::.fn_identity(trk("trk_pitch_dio")),
+                         reindeer:::.fn_identity(trk("trk_pitch_harvest"))))
+  f <- trk("trk_arf")
+  expect_identical(reindeer:::.fn_identity(f), reindeer:::.fn_identity(trk("trk_arf")))
+})
+
+test_that("same-named S7 generics differ by their method bodies", {
+  mk <- function(method) {
+    g <- S7::new_generic("g", "x")
+    S7::method(g, S7::class_character) <- method
+    g
+  }
+  a <- mk(function(x) 1)
+  b <- mk(function(x) 2)
+  expect_false(identical(reindeer:::.fn_identity(a), reindeer:::.fn_identity(b)))
+  expect_identical(reindeer:::.fn_identity(a), reindeer:::.fn_identity(mk(function(x) 1)))
+})
+
+test_that("a method that calls its own generic has an identity", {
+  g <- S7::new_generic("g", "x")
+  S7::method(g, S7::class_character) <- function(x) x
+  S7::method(g, S7::class_numeric) <- function(x) g(as.character(x))
+  expect_type(reindeer:::.fn_identity(g), "character")
+})
+
+test_that("a wrapper depends on which S7 routine it has captured", {
+  skip_if_no_superassp()
+  wrap <- function(f) {
+    force(f)
+    function(listOfFiles, ...) f(listOfFiles, ...)
+  }
+  expect_false(identical(reindeer:::.fn_identity(wrap(trk("trk_arf"))),
+                         reindeer:::.fn_identity(wrap(trk("trk_lar")))))
+})
+
+for (mode in c("bundle", "window")) {
+  test_that(paste("a cached superassp table is not served to another routine:", mode), {
+    skip_if_no_emuR(); skip_if_no_superassp()
+    fx <- cache_setup()
+    q <- function(f) quantify(fx$segs, f, .cache_dir = fx$dir, .use_metadata = FALSE,
+                              .mode = mode)
+    expect_equal(status(q(trk("trk_arf"))), "miss")
+    lar <- q(trk("trk_lar"))
+    expect_equal(status(lar), "miss")
+    expect_length(grep("^ARF_", names(lar)), 0L)
+  })
+}
+
+test_that("corpus mode recomputes for another routine writing the same extension", {
+  skip_if_no_emuR(); skip_if_no_superassp()
+  corp <- create_isolated_ae_corpus()
+  cache <- tempfile("qcache_")
+  run <- function(routine) {
+    quantify(corp, trk(routine), bundle_pattern = "^msajc003$", overwrite = TRUE,
+             .cache_dir = cache, .verbose = FALSE)
+    list.files(corp@basePath, "^msajc003\\.f0$", recursive = TRUE, full.names = TRUE)
+  }
+  # dio and harvest can give the same numbers, so look at whether the file was
+  # written again rather than at what is in it
+  old <- as.POSIXct("2000-01-01", tz = "UTC")
+  Sys.setFileTime(run("trk_pitch_dio"), old)
+  expect_gt(as.numeric(file.mtime(run("trk_pitch_harvest"))), as.numeric(old))
+})

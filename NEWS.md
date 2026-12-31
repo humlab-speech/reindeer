@@ -1,5 +1,11 @@
 # reindeer (development version)
 
+- Fixed: `quantify()` could return another routine's cached results for two
+  `superassp` routines with the same arguments, for example `trk_arf` and
+  `trk_lar`, `trk_rfc` or `trk_lpc`, or `trk_pitch_dio` and
+  `trk_pitch_harvest`. Results computed through the cache with one of two such
+  routines may be wrong. Old cache entries are no longer read, so they are
+  recomputed now; results you have already saved need to be run again.
 - Fixed: saving in `annotate()` and `review()` never finished for a database
   with two or more track files; the page stayed at "Creating bundle json...".
   The bundled Artic is now 1.5.3-humlab-2.0.2 (before: 1.10.0), which also

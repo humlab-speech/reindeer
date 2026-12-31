@@ -92,7 +92,7 @@ get_corpus_cached <- function(.segments, .from = NULL) {
 
 #' Bump to invalidate every existing quantify cache entry.
 #' @noRd
-.cache_schema <- 3L
+.cache_schema <- 4L
 
 #' Identity of a DSP routine for cache keys
 #'
@@ -102,6 +102,25 @@ get_corpus_cached <- function(.segments, .from = NULL) {
 #' @noRd
 .fn_identity <- function(fn) {
   if (!is.function(fn)) return(paste(as.character(fn), collapse = "|"))
+  digest::digest(.fn_parts(fn), algo = "xxhash64")
+}
+
+#' What [.fn_identity()] digests
+#'
+#' An S7 generic (every superassp routine) has no behaviour of its own: its
+#' body is only `S7::S7_dispatch()`. It is described by its registered methods.
+#'
+#' @param seen S7 generics already being described, to stop a method that
+#'   refers to its own generic from recursing for ever
+#' @noRd
+.fn_parts <- function(fn, seen = list()) {
+  if (inherits(fn, "S7_generic")) {
+    name <- attr(fn, "name")
+    if (any(vapply(seen, identical, logical(1), fn))) return(name)
+    return(list(name, attr(fn, "dispatch_args"), formals(fn),
+                .exporter_versions(name, fn),
+                .method_parts(attr(fn, "methods"), c(seen, fn))))
+  }
   env <- environment(fn)
   pkg <- if (!is.null(env) && isNamespace(env)) getNamespaceName(env) else NA_character_
   ver <- if (is.na(pkg)) NA_character_ else as.character(utils::packageVersion(pkg))
@@ -115,16 +134,41 @@ get_corpus_cached <- function(.segments, .from = NULL) {
     found <- mget(used, envir = env, inherits = TRUE, ifnotfound = list(NULL))
     keep <- vapply(found, function(o) {
       if (is.null(o)) return(FALSE)
-      if (!is.function(o)) return(TRUE)
+      if (!is.function(o) || inherits(o, "S7_generic")) return(TRUE)
       e <- environment(o)
       !is.null(e) && !isNamespace(e) && !identical(e, baseenv())
     }, logical(1))
-    captured <- lapply(found[keep], function(o)
-      if (is.function(o)) list(formals(o), body(o)) else o)
+    captured <- lapply(found[keep], function(o) {
+      if (inherits(o, "S7_generic")) .fn_parts(o, seen)
+      else if (is.function(o)) list(formals(o), body(o))
+      else o
+    })
     # the locals of fn itself would also match by name; they are in body()
     captured <- captured[setdiff(names(captured), names(formals(fn)))]
   }
-  digest::digest(list(pkg, ver, formals(fn), body(fn), captured), algo = "xxhash64")
+  list(pkg, ver, formals(fn), body(fn), captured)
+}
+
+#' The methods of an S7 generic, by the class they are registered for
+#'
+#' The table is an environment, nested once per further dispatch argument.
+#' @noRd
+.method_parts <- function(table, seen) {
+  classes <- sort(ls(table, all.names = TRUE), method = "radix")
+  stats::setNames(lapply(classes, function(cl) {
+    m <- get(cl, envir = table)
+    if (is.environment(m)) .method_parts(m, seen) else .fn_parts(m, seen)
+  }), classes)
+}
+
+#' Versions of the loaded packages that export this very object
+#' @noRd
+.exporter_versions <- function(name, fn) {
+  owners <- Filter(function(ns) {
+    name %in% getNamespaceExports(ns) &&
+      identical(getExportedValue(ns, name), fn)
+  }, sort(loadedNamespaces(), method = "radix"))
+  vapply(owners, function(ns) as.character(utils::packageVersion(ns)), character(1))
 }
 
 #' Signal file mtime + size, one string per file
