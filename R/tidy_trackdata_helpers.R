@@ -141,9 +141,11 @@ get_corpus_cached <- function(.segments, .from = NULL) {
     frames <- c(frames, top)
     top <- parent.env(top)
   }
-  used <- sort(unique(all.names(body(fn))), method = "radix")
+  # default arguments name functions too; [-1] drops the `list` added here
+  defaults <- all.names(as.call(c(quote(list), as.list(formals(fn)))))[-1]
+  used <- sort(unique(c(all.names(body(fn)), defaults)), method = "radix")
   # the locals of fn itself would also match by name; they are in body()
-  used <- setdiff(used, names(formals(fn)))
+  used <- setdiff(used, c("", names(formals(fn))))
   found <- if (identical(top, globalenv())) {
     mget(used, envir = env, inherits = TRUE, ifnotfound = list(NULL))
   } else {
@@ -156,7 +158,8 @@ get_corpus_cached <- function(.segments, .from = NULL) {
   }
   found <- found[!vapply(found, is.null, logical(1))]
   captured <- lapply(found, function(o) {
-    if (is.function(o)) .fn_parts(o, visited) else .code_parts(o)
+    # values keep their attributes: a formula's or quosure's environment counts
+    if (is.function(o)) .fn_parts(o, visited) else o
   })
   list(if (isNamespace(top)) .package_version_of(top), code, captured)
 }

@@ -205,3 +205,31 @@ test_that("a user's globals are not part of a package routine's identity", {
   for (n in names) assign(n, "mine", env)
   expect_identical(reindeer:::.fn_identity(trk("trk_arf")), before)
 })
+
+test_that("captured formulas and quosures count with their environments", {
+  q <- function(v) {
+    force(v)
+    z <- rlang::quo(v * 2)
+    function() rlang::eval_tidy(z)
+  }
+  fo <- function(k) {
+    f <- local({
+      k <- k
+      ~ x * k
+    })
+    function(x) eval(f[[2]], list(x = x), environment(f))
+  }
+  id <- reindeer:::.fn_identity
+  expect_false(identical(id(q(1)), id(q(2))))
+  expect_false(identical(id(fo(1)), id(fo(2))))
+})
+
+test_that("functions named in default arguments are part of the identity", {
+  wrap <- function(f) {
+    force(f)
+    function(x, g = f) g(x)
+  }
+  id <- reindeer:::.fn_identity
+  expect_false(identical(id(wrap(sin)), id(wrap(cos))))
+  expect_identical(id(wrap(sin)), id(wrap(sin)))
+})
