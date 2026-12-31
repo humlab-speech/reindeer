@@ -223,3 +223,132 @@ test_that("mtime snapshot works when basePath holds regex metacharacters", {
   snap <- reindeer:::.metadata_files_mtime(con, corp@basePath, corp@.uuid)
   expect_false(any(grepl(":|\\\\|^/", snap$rel_path)))
 })
+
+cache_rows <- function(corp) {
+  con <- get_corpus_connection(corp)
+  q <- function(table, keys) {
+    DBI::dbGetQuery(con, sprintf(
+      "SELECT %s, field_value, field_type FROM %s WHERE db_uuid = ? ORDER BY %s",
+      keys, table, keys), params = list(corp@.uuid))
+  }
+  list(database = q("metadata_database", "field_name"),
+       session = q("metadata_session", "session, field_name"),
+       bundle = q("metadata_bundle", "session, bundle, field_name"))
+}
+rescan <- function(corp) {
+  DBI::dbExecute(get_corpus_connection(corp),
+                 "DELETE FROM metadata_mtime WHERE db_uuid = ?",
+                 params = list(corp@.uuid))
+  gather_metadata(corp, verbose = FALSE)
+}
+levels_of <- function(fx) {
+  list(database = list(),
+       session = list(session = fx$ses),
+       bundle = list(session = fx$ses, bundle = fx$bndl))
+}
+
+test_that("a second write to a nested object keeps the first in the cache", {
+  skip_if_no_emuR()
+  for (scope in levels_of(meta_fixture())) {
+    fx <- meta_fixture()
+    write <- function(x) do.call(set_metadata, c(list(fx$corp, x), scope))
+    write(list(recording = list(location = "A")))
+    write(list(recording = list(equipment = "mic")))
+    expect_equal(bundle_meta(fx)$recording[[1]],
+                 list(location = "A", equipment = "mic"))
+    written <- cache_rows(fx$corp)
+    rescan(fx$corp)
+    expect_equal(cache_rows(fx$corp), written)
+  }
+})
+
+test_that("NULL removes a value, and old NULL cache rows are ignored", {
+  skip_if_no_emuR()
+  fx <- meta_fixture()
+  set_metadata(fx$corp, list(Environment = "field"), session = fx$ses)
+  set_metadata(fx$corp, list(Environment = "vehicle"),
+               session = fx$ses, bundle = fx$bndl)
+  set_metadata(fx$corp, list(Environment = NULL),
+               session = fx$ses, bundle = fx$bndl)
+  expect_equal(bundle_meta(fx)$Environment, "field")
+  expect_false("NULL" %in% cache_rows(fx$corp)$bundle$field_type)
+
+  # a cache written by an earlier version holds "NULL" rows
+  con <- get_corpus_connection(fx$corp)
+  DBI::dbExecute(con,
+    "INSERT OR REPLACE INTO metadata_bundle VALUES (?, ?, ?, ?, 'NULL', 'NULL')",
+    params = list(fx$corp@.uuid, fx$ses, fx$bndl, "Environment"))
+  DBI::dbExecute(con,
+    "INSERT OR REPLACE INTO metadata_database VALUES (?, 'Ghost', 'NULL', 'NULL')",
+    params = list(fx$corp@.uuid))
+  expect_equal(bundle_meta(fx)$Environment, "field")
+  expect_false("Ghost" %in% names(bundle_meta(fx)))
+  expect_equal(reindeer:::get_metadata_field_values(
+    con, fx$corp@.uuid, "Environment", fx$ses, fx$bndl), "field")
+  expect_equal(reindeer:::.speaker_metadata(
+    fx$corp, data.frame(session = fx$ses, bundle = fx$bndl),
+    "Environment")$Environment, "field")
+})
+
+test_that("a null in a metadata file is not cached by a rescan", {
+  skip_if_no_emuR()
+  fx <- meta_fixture()
+  set_metadata(fx$corp, list(Environment = "field"), session = fx$ses)
+  writeLines('{"Environment": null, "Age": 3}',
+             file.path(bundle_dir(fx), "METADATA.json"))
+  rescan(fx$corp)
+  expect_equal(bundle_meta(fx)$Environment, "field")
+  expect_equal(cache_rows(fx$corp)$bundle$field_name, "Age")
+})
+
+test_that("reset with an empty list empties each level", {
+  skip_if_no_emuR()
+  for (scope in levels_of(meta_fixture())) {
+    fx <- meta_fixture()
+    do.call(set_metadata, c(list(fx$corp, list(Old = "yes")), scope))
+    expect_no_error(
+      do.call(set_metadata, c(list(fx$corp, list(), reset = TRUE), scope)))
+    expect_false("Old" %in% names(bundle_meta(fx)))
+    rescan(fx$corp)
+    expect_false("Old" %in% names(bundle_meta(fx)))
+  }
+})
+
+test_that("reset does not bring back a legacy .meta_json", {
+  skip_if_no_emuR()
+  fx <- meta_fixture()
+  jsonlite::write_json(
+    list(Speaker = "P9"),
+    file.path(bundle_dir(fx), paste0(fx$bndl, ".meta_json")), auto_unbox = TRUE)
+  set_metadata(fx$corp, list(Age = 5), session = fx$ses, bundle = fx$bndl,
+               reset = TRUE)
+  expect_false("Speaker" %in% names(bundle_meta(fx)))
+  rescan(fx$corp)
+  expect_false("Speaker" %in% names(bundle_meta(fx)))
+})
+
+test_that("numbers keep their digits in the file and the cache", {
+  skip_if_no_emuR()
+  values <- list(small = 0.123456789, large = 5214.5678,
+                 both = c(0.123456789, 5214.5678))
+  for (scope in levels_of(meta_fixture())) {
+    fx <- meta_fixture()
+    do.call(set_metadata, c(list(fx$corp, values), scope))
+    # an unrelated write must not round what is already there
+    do.call(set_metadata, c(list(fx$corp, list(Note = "x")), scope))
+    dir <- do.call(file.path, as.list(c(
+      fx$corp@basePath,
+      if (!is.null(scope$session)) paste0(scope$session, "_ses"),
+      if (!is.null(scope$bundle)) paste0(scope$bundle, "_bndl"))))
+    written <- jsonlite::read_json(file.path(dir, "METADATA.json"),
+                                   simplifyVector = TRUE)
+    expect_identical(written[names(values)], values)
+    m <- bundle_meta(fx)
+    expect_identical(m$small, values$small)
+    expect_identical(m$large, values$large)
+    expect_identical(m$both[[1]], values$both)
+    before <- cache_rows(fx$corp)
+    rescan(fx$corp)
+    expect_equal(cache_rows(fx$corp), before)
+  }
+})

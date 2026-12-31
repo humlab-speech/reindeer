@@ -47,7 +47,7 @@ export_metadata <- function(corpus_obj, Excelfile, overwrite = FALSE,
   # their own sheets, so the workbook round-trips through import_metadata()
   # without copying inherited values down to every bundle.
   bundle_metadata <- .raw_level_wide(
-    con, "SELECT session, bundle, field_name, field_value, field_type FROM metadata_bundle WHERE db_uuid = ?",
+    con, "SELECT session, bundle, field_name, field_value, field_type FROM metadata_bundle WHERE db_uuid = ? AND field_type <> 'NULL'",
     db_uuid, c("session", "bundle"),
     DBI::dbGetQuery(con, "SELECT session, name AS bundle FROM bundle WHERE db_uuid = ? ORDER BY session, name",
                     params = list(db_uuid)))
@@ -60,7 +60,7 @@ export_metadata <- function(corpus_obj, Excelfile, overwrite = FALSE,
   }
   
   session_metadata <- .raw_level_wide(
-    con, "SELECT session, field_name, field_value, field_type FROM metadata_session WHERE db_uuid = ?",
+    con, "SELECT session, field_name, field_value, field_type FROM metadata_session WHERE db_uuid = ? AND field_type <> 'NULL'",
     db_uuid, "session", data.frame(session = list_sessions_from_cache(con, db_uuid)$name))
 
   # Ensure mandatory columns in session metadata
@@ -72,7 +72,7 @@ export_metadata <- function(corpus_obj, Excelfile, overwrite = FALSE,
   
   # Get database-level metadata
   db_metadata <- DBI::dbGetQuery(con,
-    "SELECT field_name, field_value FROM metadata_database WHERE db_uuid = ?",
+    "SELECT field_name, field_value FROM metadata_database WHERE db_uuid = ? AND field_type <> 'NULL'",
     params = list(db_uuid)
   )
   
@@ -346,6 +346,19 @@ clear_metadata <- function(corpus_obj, session, bundle, level) {
       "DELETE FROM metadata_bundle WHERE db_uuid = ? AND session = ? AND bundle = ?",
       params = list(uuid, session, bundle)))
   
+  dir <- do.call(file.path, as.list(c(
+    basePath,
+    if (!is.null(session)) paste0(session, "_ses"),
+    if (!is.null(bundle)) paste0(bundle, "_bndl"))))
+  legacy_name <- if (!is.null(bundle)) bundle
+                 else if (!is.null(session)) session
+                 else sub("_emuDB$", "", basename(basePath))
+  if (file.exists(file.path(dir, paste0(legacy_name, ".meta_json")))) {
+    .write_metadata_file(structure(list(), names = character(0)),
+                         file.path(dir, metadata.filename))
+    return(invisible(NULL))
+  }
+
   if (level == "database") {
     # Delete METADATA.json from database root
     db_name <- basename(basePath)

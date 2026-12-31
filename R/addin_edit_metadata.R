@@ -24,7 +24,8 @@
     bundle   = "metadata_bundle"
   )
   rows <- tryCatch(
-    DBI::dbGetQuery(con, paste0("SELECT * FROM ", table)),
+    DBI::dbGetQuery(con, paste0("SELECT * FROM ", table,
+                                " WHERE field_type <> 'NULL'")),
     error = function(e) data.frame()
   )
   tibble::as_tibble(rows)

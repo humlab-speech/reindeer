@@ -330,6 +330,7 @@ gather_metadata <- function(corpus_obj, verbose = TRUE, parallel = TRUE) {
         bundle_name <- existing_bundles$name[i]
 
         for (field_name in names(meta_data)) {
+          if (is.null(meta_data[[field_name]])) next
           field_info <- serialize_metadata_value(meta_data[[field_name]])
 
           all_records[[length(all_records) + 1]] <- data.frame(
@@ -383,6 +384,7 @@ gather_metadata <- function(corpus_obj, verbose = TRUE, parallel = TRUE) {
 process_metadata_list <- function(con, db_uuid, session, bundle, meta_list, level,
                                   transaction = TRUE) {
   
+  meta_list <- meta_list[!vapply(meta_list, is.null, logical(1))]
   if (length(meta_list) == 0) return(invisible(NULL))
   
   # Prepare all data first, then do bulk insert
@@ -448,6 +450,27 @@ process_metadata_list <- function(con, db_uuid, session, bundle, meta_list, leve
   })
 }
 
+#' Replace one scope's cache rows with the whole content of its metadata file
+#'
+#' The scope is the database, or `session`, or `bundle` in `session`. `data` is
+#' what the file holds now; its `null` fields get no row.
+#' @noRd
+.cache_scope <- function(con, db_uuid, session = NULL, bundle = NULL, data) {
+  level <- if (is.null(session)) "database"
+           else if (is.null(bundle)) "session"
+           else "bundle"
+  where <- c("db_uuid = ?", if (!is.null(session)) "session = ?",
+             if (!is.null(bundle)) "bundle = ?")
+  DBI::dbWithTransaction(con, {
+    DBI::dbExecute(con,
+      sprintf("DELETE FROM metadata_%s WHERE %s", level,
+              paste(where, collapse = " AND ")),
+      params = c(list(db_uuid), session, bundle))
+    process_metadata_list(con, db_uuid, session, bundle, as.list(data), level,
+                          transaction = FALSE)
+  })
+}
+
 #' Evaluate `code` in a transaction unless the caller already holds one
 #' @noRd
 .maybe_tx <- function(con, transaction, code) {
@@ -487,7 +510,7 @@ serialize_metadata_value <- function(value) {
   if (is.list(value) || length(value) > 1L) {
     return(list(
       value = as.character(jsonlite::toJSON(value, auto_unbox = TRUE,
-                                            null = "null")),
+                                            null = "null", digits = NA)),
       type = "json"
     ))
   }
@@ -616,11 +639,11 @@ get_metadata <- function(corpus_obj, session_pattern = ".*", bundle_pattern = ".
   # then left-join each level and COALESCE in precedence order.
   query <- "
     WITH field_universe AS (
-      SELECT DISTINCT field_name FROM metadata_bundle   WHERE db_uuid = ?
+      SELECT DISTINCT field_name FROM metadata_bundle   WHERE db_uuid = ? AND field_type <> 'NULL'
       UNION
-      SELECT DISTINCT field_name FROM metadata_session  WHERE db_uuid = ?
+      SELECT DISTINCT field_name FROM metadata_session  WHERE db_uuid = ? AND field_type <> 'NULL'
       UNION
-      SELECT DISTINCT field_name FROM metadata_database WHERE db_uuid = ?
+      SELECT DISTINCT field_name FROM metadata_database WHERE db_uuid = ? AND field_type <> 'NULL'
     ),
     cells AS (
       SELECT b.session, b.name AS bundle, f.field_name
@@ -637,12 +660,12 @@ get_metadata <- function(corpus_obj, session_pattern = ".*", bundle_pattern = ".
     FROM cells c
     LEFT JOIN metadata_bundle mb
       ON mb.db_uuid = ? AND mb.session = c.session
-     AND mb.bundle  = c.bundle AND mb.field_name = c.field_name
+     AND mb.bundle  = c.bundle AND mb.field_name = c.field_name AND mb.field_type <> 'NULL'
     LEFT JOIN metadata_session ms
       ON ms.db_uuid = ? AND ms.session = c.session
-     AND ms.field_name = c.field_name
+     AND ms.field_name = c.field_name AND ms.field_type <> 'NULL'
     LEFT JOIN metadata_database md
-      ON md.db_uuid = ? AND md.field_name = c.field_name
+      ON md.db_uuid = ? AND md.field_name = c.field_name AND md.field_type <> 'NULL'
     WHERE COALESCE(mb.field_value, ms.field_value, md.field_value) IS NOT NULL
   "
 

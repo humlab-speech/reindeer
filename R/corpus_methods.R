@@ -561,7 +561,7 @@ get_metadata_field_values <- function(con, db_uuid, field_name, sessions, bundle
     # Try bundle level first
     bundle_val <- DBI::dbGetQuery(con,
       "SELECT field_value, field_type FROM metadata_bundle 
-       WHERE db_uuid = ? AND session = ? AND bundle = ? AND field_name = ?",
+       WHERE db_uuid = ? AND session = ? AND bundle = ? AND field_name = ? AND field_type <> 'NULL'",
       params = list(db_uuid, session, bundle, field_name)
     )
     
@@ -574,7 +574,7 @@ get_metadata_field_values <- function(con, db_uuid, field_name, sessions, bundle
     # Try session level
     session_val <- DBI::dbGetQuery(con,
       "SELECT field_value, field_type FROM metadata_session 
-       WHERE db_uuid = ? AND session = ? AND field_name = ?",
+       WHERE db_uuid = ? AND session = ? AND field_name = ? AND field_type <> 'NULL'",
       params = list(db_uuid, session, field_name)
     )
     
@@ -587,7 +587,7 @@ get_metadata_field_values <- function(con, db_uuid, field_name, sessions, bundle
     # Try database level
     db_val <- DBI::dbGetQuery(con,
       "SELECT field_value, field_type FROM metadata_database 
-       WHERE db_uuid = ? AND field_name = ?",
+       WHERE db_uuid = ? AND field_name = ? AND field_type <> 'NULL'",
       params = list(db_uuid, field_name)
     )
     

@@ -47,7 +47,7 @@
 }
 
 corpus_assign_metadata <- function(corpus_obj, session_pattern, bundle_pattern, metadata_list) {
-  if (!is.list(metadata_list) || is.null(names(metadata_list))) {
+  if (!is.list(metadata_list) || (length(metadata_list) > 0 && is.null(names(metadata_list)))) {
     cli::cli_abort("Metadata must be a named list")
   }
   
@@ -106,7 +106,14 @@ corpus_assign_metadata <- function(corpus_obj, session_pattern, bundle_pattern, 
     else if (is.list(v) && !is.null(names(v)) && is.list(old[[k]]) && !is.null(names(old[[k]]))) old[[k]] <- .merge_metadata(old[[k]], v)
     else old[[k]] <- v
   }
+  if (length(old) == 0L) names(old) <- character(0)  # `{}`, not `[]`
   old
+}
+
+#' Write one level's METADATA.json, keeping every digit of its numbers
+#' @noRd
+.write_metadata_file <- function(x, path) {
+  jsonlite::write_json(x, path, auto_unbox = TRUE, pretty = TRUE, digits = NA)
 }
 
 #' Set database-level metadata
@@ -129,12 +136,12 @@ set_metadata_database <- function(corpus_obj, metadata_list) {
                            file_path = db_meta_file, write = TRUE)
 
   # Write
-  jsonlite::write_json(updated, db_meta_file, auto_unbox = TRUE, pretty = TRUE)
+  .write_metadata_file(updated, db_meta_file)
 
   # Update cache
   con <- get_corpus_connection(corpus_obj)
 
-  process_metadata_list(con, corpus_obj@.uuid, NULL, NULL, .jsonable_metadata(metadata_list), "database")
+  .cache_scope(con, corpus_obj@.uuid, data = .read_metadata_file(db_meta_file))
 
   cli::cli_alert_success("Database metadata updated")
 }
@@ -184,10 +191,11 @@ set_metadata_session <- function(corpus_obj, session_pattern, metadata_list) {
                              file_path = session_meta_file, write = TRUE)
 
     # Write
-    jsonlite::write_json(updated, session_meta_file, auto_unbox = TRUE, pretty = TRUE)
+    .write_metadata_file(updated, session_meta_file)
 
     # Update cache
-    process_metadata_list(con, corpus_obj@.uuid, session_name, NULL, .jsonable_metadata(metadata_list), "session")
+    .cache_scope(con, corpus_obj@.uuid, session_name,
+                 data = .read_metadata_file(session_meta_file))
   }
 
   cli::cli_alert_success("Metadata updated for {length(matching_sessions)} session{?s}")
@@ -239,10 +247,11 @@ set_metadata_bundle <- function(corpus_obj, session_pattern, bundle_pattern, met
                              file_path = bundle_meta_file, write = TRUE)
 
     # Write
-    jsonlite::write_json(updated, bundle_meta_file, auto_unbox = TRUE, pretty = TRUE)
+    .write_metadata_file(updated, bundle_meta_file)
 
     # Update cache
-    process_metadata_list(con, corpus_obj@.uuid, session_name, bundle_name, .jsonable_metadata(metadata_list), "bundle")
+    .cache_scope(con, corpus_obj@.uuid, session_name, bundle_name,
+                 data = .read_metadata_file(bundle_meta_file))
   }
 
   cli::cli_alert_success("Metadata updated for {nrow(matching_bundles)} bundle{?s}")
