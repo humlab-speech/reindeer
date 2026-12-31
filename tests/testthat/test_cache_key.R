@@ -155,3 +155,53 @@ test_that("corpus mode recomputes for another routine writing the same extension
   Sys.setFileTime(run("trk_pitch_dio"), old)
   expect_gt(as.numeric(file.mtime(run("trk_pitch_harvest"))), as.numeric(old))
 })
+
+test_that("wrappers of different package functions have distinct identities", {
+  wrap <- function(f) {
+    force(f)
+    function(x) f(x)
+  }
+  id <- reindeer:::.fn_identity
+  expect_false(identical(id(wrap(wrassp::forest)), id(wrap(wrassp::ksvF0))))
+  expect_false(identical(id(wrap(sum)), id(wrap(max))))
+  expect_false(identical(id(wrap(wrap(wrassp::forest))), id(wrap(wrap(wrassp::ksvF0)))))
+  expect_identical(id(wrap(wrassp::forest)), id(wrap(wrassp::forest)))
+})
+
+test_that("helpers that call each other have an identity", {
+  env <- globalenv()
+  on.exit(rm(list = c("..even", "..odd"), envir = env), add = TRUE)
+  evalq({
+    ..even <- function(n) if (n == 0) TRUE else ..odd(n - 1)
+    ..odd <- function(n) if (n == 0) FALSE else ..even(n - 1)
+  }, env)
+  expect_type(reindeer:::.fn_identity(get("..even", env)), "character")
+})
+
+test_that("source references are not part of an identity", {
+  code <- paste("function(x, y = {", "  1", "}) {", "  g <- function(z) {",
+                "    z", "  }", "  g(x) + y", "}", sep = "\n")
+  # every parse makes new srcref/srcfile objects, as every new session does
+  def <- function(pad = "") {
+    eval(parse(text = paste0(pad, code), keep.source = TRUE), globalenv())
+  }
+  id <- reindeer:::.fn_identity
+  expect_identical(id(def()), id(def("\n\n")))
+  generic <- function(method) {
+    g <- S7::new_generic("g", "x")
+    S7::method(g, S7::class_character) <- method
+    g
+  }
+  expect_identical(id(generic(def())), id(generic(def("\n\n"))))
+})
+
+test_that("a user's globals are not part of a package routine's identity", {
+  skip_if_no_superassp()
+  env <- globalenv()
+  names <- c("temp_file", "forwarded", "original_fn")
+  stopifnot(!any(vapply(names, exists, logical(1), envir = env, inherits = FALSE)))
+  on.exit(suppressWarnings(rm(list = names, envir = env)), add = TRUE)
+  before <- reindeer:::.fn_identity(trk("trk_arf"))
+  for (n in names) assign(n, "mine", env)
+  expect_identical(reindeer:::.fn_identity(trk("trk_arf")), before)
+})
