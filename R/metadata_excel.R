@@ -80,7 +80,7 @@
     }, logical(1)))
   if (plain) return(paste(unlist(items), collapse = "; "))
   if (!is.list(value)) value <- items
-  .metadata_json(value, null = "null")
+  .metadata_json(value)
 }
 
 #' The R value of a non-empty cell
@@ -149,7 +149,9 @@
     old <- have[[header, exact = TRUE]]
     cell <- .excel_retype(cell, old)
     if (.excel_same(cell, old)) next
-    path <- .excel_path(header)
+    # a key the scope already holds is the path, dots and all
+    literal <- header %in% names(current)
+    path <- if (literal) header else .excel_path(header)
     # a number retyped in a text cell stays a number
     if (is.character(cell) && is.numeric(old)) {
       number <- suppressWarnings(as.numeric(cell))
@@ -159,7 +161,7 @@
     new <- .excel_flatten(nest(.excel_value(cell, path), path))
     for (leaf in names(new)) {
       if (.excel_same(new[[leaf]], have[[leaf, exact = TRUE]])) next
-      p <- .excel_path(leaf)
+      p <- if (literal && leaf == header) header else .excel_path(leaf)
       meta <- .merge_metadata(meta, nest(.excel_value(new[[leaf]], p), p))
     }
   }

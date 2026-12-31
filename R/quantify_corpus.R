@@ -223,6 +223,7 @@ NULL
   # Main process: derive parameters, build cache keys and look up the cache.
   # Workers only compute, so no connection ever crosses a process boundary.
   n_bundles <- nrow(signal_files_with_meta)
+  fn_id <- if (!is.null(cache_conn)) .fn_identity(.using)
   jobs <- lapply(seq_len(n_bundles), function(i) {
     bundle_row <- signal_files_with_meta[i, ]
     dsp_params <- derive_dsp_parameters(
@@ -238,7 +239,7 @@ NULL
       info <- file.info(bundle_row$full_path)
       cache_key <- digest::digest(list(
         bundle_row$full_path, info$mtime, info$size,
-        dsp_params, .fn_identity(.using), dsp_ext, .cache_schema
+        dsp_params, fn_id, dsp_ext, .cache_schema
       ))
       # The output file is shared by every parameter set, so a hit only counts
       # while it holds what this key's call wrote. A content hash, not

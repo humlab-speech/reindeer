@@ -570,7 +570,8 @@ process_metadata_list <- function(con, db_uuid, session, bundle, meta_list, leve
 #' @noRd
 .metadata_json <- function(x, ...) {
   as.character(jsonlite::toJSON(.verbatim_whole(x), auto_unbox = TRUE,
-                                digits = NA, json_verbatim = TRUE, ...))
+                                digits = NA, json_verbatim = TRUE,
+                                null = "null", na = "null", ...))
 }
 
 #' Serialize a metadata value for storage
@@ -586,7 +587,7 @@ serialize_metadata_value <- function(value) {
   # silently dropped: project = list(name = , description = ) kept only the name.
   if (is.list(value) || length(value) > 1L) {
     return(list(
-      value = .metadata_json(value, null = "null"),
+      value = .metadata_json(value),
       type = "json"
     ))
   }

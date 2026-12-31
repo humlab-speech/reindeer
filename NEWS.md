@@ -1,5 +1,14 @@
 # reindeer (development version)
 
+- Fixed: importing a workbook changes a field whose name holds a dot (such as
+  `recording.date` from an older import) instead of adding a nested field beside
+  it, after which `export_metadata()` failed.
+- Fixed: `set_metadata(reset = TRUE)` with an invalid value no longer removes the
+  old metadata before stopping with an error.
+- Fixed: a missing value (`NA`) is written to `METADATA.json` as `null`, not as
+  the text `"NA"`, which turned a number column into text.
+- Faster: `quantify()` on a whole corpus with the cache identifies the routine
+  once, not once per recording.
 - Fixed: a workbook from `export_metadata()` can be imported again. Nested
   fields get one column each (`recording.date`), and only cells that differ from
   the metadata files are written. Import now needs the readxl package. Header

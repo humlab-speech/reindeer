@@ -177,8 +177,15 @@ import_metadata <- function(corpus_obj, Excelfile) {
     lapply(as.list(df)[!names(df) %in% drop], function(column) column[[i]])
   }
   key <- function(df, name, i) if (name %in% names(df)) as.character(df[[name]][[i]])
+  # Sheet names go into a file path only once the corpus is known to have them;
+  # an unknown one is compared with nothing and refused by the validation.
+  known <- list_bundles_from_cache(get_corpus_connection(corpus_obj), corpus_obj@.uuid)
   plan <- function(level, row, session = NULL, bundle = NULL) {
-    current <- .scope_metadata(corpus_obj@basePath, session, bundle)
+    found <- switch(level,
+      database = TRUE,
+      session = session %in% known$session,
+      bundle = any(known$session == session & known$name == bundle, na.rm = TRUE))
+    current <- if (found) .scope_metadata(corpus_obj@basePath, session, bundle) else list()
     ops[[length(ops) + 1L]] <<- list(level = level, session = session, bundle = bundle,
                                      meta = .excel_changes(row, current))
   }
@@ -267,6 +274,14 @@ add_metadata <- function(corpus_obj, metadataList, session = NULL, bundle = NULL
            else "bundle"
 
   if (reset.before.add) {
+    # a replacement that cannot be written is refused while the old file is there
+    if (!is.list(metadataList) ||
+        (length(metadataList) > 0 && is.null(names(metadataList)))) {
+      cli::cli_abort("Metadata must be a named list")
+    }
+    replacement <- .merge_metadata(list(), .jsonable_metadata(metadataList))
+    .validate_against_schema(replacement, "metadata.schema.json", write = TRUE)
+    .metadata_json(replacement)
     clear_metadata(corpus_obj, session, bundle, level)
   }
 
