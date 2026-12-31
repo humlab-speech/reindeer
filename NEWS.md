@@ -1,5 +1,9 @@
 # reindeer (development version)
 
+- Fixed: `quantify()` on a whole corpus with the cache could leave a track file
+  computed with other parameters, for example after `minF = 60`, `200` and `60`
+  again. A file is now reused only when its content is what that call wrote;
+  existing cache entries for whole-file tracks are recomputed once.
 - Fixed: `quantify()` could return another routine's cached results for two
   `superassp` routines with the same arguments, for example `trk_arf` and
   `trk_lar`, `trk_rfc` or `trk_lpc`, or `trk_pitch_dio` and

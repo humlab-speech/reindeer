@@ -227,3 +227,45 @@ test_that("a cache hit regenerates a deleted output file", {
   q(overwrite = TRUE)
   expect_true(file.exists(outs[1]))
 })
+
+# The track file is shared by every parameter set, so a cache entry only counts
+# while the file still has the content that entry's call wrote.
+# trk_pitch_reaper, not _swipe: swipe does not give the same bytes twice.
+test_that("a whole-file track is recomputed after other parameters wrote it", {
+  skip_if_no_emuR()
+  skip_if_no_superassp()
+  corp <- create_isolated_ae_corpus()
+  cache_dir <- withr::local_tempdir()
+  run <- function(minF, use_cache = TRUE) {
+    quantify(corp, .using = superassp::trk_pitch_reaper, minF = minF,
+             overwrite = TRUE, .use_cache = use_cache, .cache_dir = cache_dir,
+             .verbose = FALSE)
+  }
+  ext <- attr(superassp::trk_pitch_reaper, "ext")
+  tracks <- function() {
+    sort(list.files(corp@basePath, paste0("\\.", ext, "$"),
+                    recursive = TRUE, full.names = TRUE))
+  }
+  bytes <- function() lapply(tracks(), function(f) readBin(f, "raw", file.size(f)))
+
+  run(60)
+  first <- bytes()
+  expect_gt(length(first), 1L)
+  run(200)
+  expect_false(identical(bytes(), first))
+  run(60)
+  expect_identical(bytes(), first)
+
+  # Nothing is computed when the files are the ones this call wrote.
+  past <- Sys.time() - 3600
+  Sys.setFileTime(tracks(), past)
+  before <- file.mtime(tracks())
+  run(60)
+  expect_identical(file.mtime(tracks()), before)
+
+  # A file written behind the cache's back is recomputed, whatever its stamp.
+  run(200, use_cache = FALSE)
+  Sys.setFileTime(tracks(), past)
+  run(60)
+  expect_identical(bytes(), first)
+})
