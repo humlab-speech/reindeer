@@ -113,7 +113,7 @@ corpus_assign_metadata <- function(corpus_obj, session_pattern, bundle_pattern, 
 #' Write one level's METADATA.json, keeping every digit of its numbers
 #' @noRd
 .write_metadata_file <- function(x, path) {
-  jsonlite::write_json(x, path, auto_unbox = TRUE, pretty = TRUE, digits = NA)
+  writeLines(.metadata_json(x, pretty = TRUE), path, useBytes = TRUE)
 }
 
 #' Set database-level metadata

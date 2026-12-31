@@ -82,6 +82,14 @@ initialize_metadata_schema <- function(con) {
       PRIMARY KEY (db_uuid, rel_path)
     )")
 
+  # metadata_cache_version table - which version of the cache rules the rows of
+  # a database were gathered under (see .metadata_needs_refresh())
+  DBI::dbExecute(con, "
+    CREATE TABLE IF NOT EXISTS metadata_cache_version (
+      db_uuid VARCHAR(36) PRIMARY KEY,
+      version INTEGER
+    )")
+
   # Indices for efficient queries
   DBI::dbExecute(con, "
     CREATE INDEX IF NOT EXISTS idx_metadata_bundle_field
@@ -156,15 +164,23 @@ initialize_metadata_schema <- function(con) {
   )
 }
 
+# Raise when rows written by an earlier version can no longer be trusted:
+# every existing cache then rescans its metadata files once.
+.metadata_cache_version <- 2L
+
 #' Has any tracked METADATA.json file changed since the last gather?
 #'
 #' Compares disk mtimes against the cached values in `metadata_mtime`.
 #' Returns `FALSE` only when the set of files AND their mtimes match
 #' exactly - any added, removed, or modified file triggers a `TRUE`,
-#' i.e. "rebuild needed".
+#' i.e. "rebuild needed". So does a cache gathered by an older version.
 #'
 #' @noRd
 .metadata_needs_refresh <- function(con, basePath, db_uuid) {
+  mark <- DBI::dbGetQuery(con,
+    "SELECT version FROM metadata_cache_version WHERE db_uuid = ?",
+    params = list(db_uuid))$version
+  if (!isTRUE(mark >= .metadata_cache_version)) return(TRUE)
   disk <- .metadata_files_mtime(con, basePath, db_uuid)
   stored <- tryCatch(
     DBI::dbGetQuery(con,
@@ -182,9 +198,12 @@ initialize_metadata_schema <- function(con) {
   any(abs(disk$mtime - stored$mtime) > 1e-3)
 }
 
-#' Persist the current mtime snapshot to the cache.
+#' Persist the current mtime snapshot and cache version to the cache.
 #' @noRd
 .metadata_record_mtime <- function(con, basePath, db_uuid) {
+  DBI::dbExecute(con,
+    "INSERT OR REPLACE INTO metadata_cache_version VALUES (?, ?)",
+    params = list(db_uuid, .metadata_cache_version))
   disk <- .metadata_files_mtime(con, basePath, db_uuid)
   DBI::dbExecute(con, "DELETE FROM metadata_mtime WHERE db_uuid = ?",
                  params = list(db_uuid))
@@ -496,6 +515,38 @@ process_metadata_list <- function(con, db_uuid, session, bundle, meta_list, leve
   })
 }
 
+#' Shortest text that reads back as exactly the same double
+#'
+#' Whole numbers up to 2^53 are written out in full.
+#' @noRd
+.number_text <- function(x) {
+  if (x == trunc(x) && abs(x) <= 2^53) return(sprintf("%.0f", x))
+  for (digits in 15:16) {
+    text <- sprintf("%.*g", digits, x)
+    if (as.numeric(text) == x) return(text)
+  }
+  sprintf("%.17g", x)
+}
+
+#' `jsonlite::toJSON()` for metadata: no number loses precision
+#'
+#' jsonlite offers 15 significant digits, which rounds large whole numbers, or
+#' a fixed 17, which writes 0.1 as 0.10000000000000001. So write 17 and shorten
+#' each number. Strings are matched too, so that digits inside them are skipped.
+#' @noRd
+.metadata_json <- function(x, ...) {
+  json <- as.character(jsonlite::toJSON(x, auto_unbox = TRUE,
+                                        digits = I(17), ...))
+  tokens <- gregexpr(
+    '"(?:[^"\\\\]++|\\\\.)*+"|-?[0-9]+(?:[.][0-9]+)?(?:[eE][+-]?[0-9]+)?',
+    json, perl = TRUE)
+  regmatches(json, tokens) <- list(vapply(
+    regmatches(json, tokens)[[1L]],
+    function(t) if (startsWith(t, '"')) t else .number_text(as.numeric(t)),
+    character(1), USE.NAMES = FALSE))
+  json
+}
+
 #' Serialize a metadata value for storage
 #' @keywords internal
 #' @noRd
@@ -509,8 +560,7 @@ serialize_metadata_value <- function(value) {
   # silently dropped: project = list(name = , description = ) kept only the name.
   if (is.list(value) || length(value) > 1L) {
     return(list(
-      value = as.character(jsonlite::toJSON(value, auto_unbox = TRUE,
-                                            null = "null", digits = NA)),
+      value = .metadata_json(value, null = "null"),
       type = "json"
     ))
   }
@@ -519,7 +569,8 @@ serialize_metadata_value <- function(value) {
   } else if (is.integer(value)) {
     return(list(value = as.character(value), type = "integer"))
   } else if (is.numeric(value)) {
-    return(list(value = as.character(value), type = "numeric"))
+    text <- if (is.finite(value)) .number_text(value) else as.character(value)
+    return(list(value = text, type = "numeric"))
   } else if (inherits(value, "Date")) {
     return(list(value = as.character(value), type = "date"))
   } else if (inherits(value, "POSIXt")) {

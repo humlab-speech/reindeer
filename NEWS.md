@@ -5,6 +5,8 @@
   setting a field to `NULL` brings back the inherited value instead of
   `"NULL"`, `reset = TRUE` with an empty list works and no longer brings back a
   legacy `.meta_json`, and numbers are no longer rounded to four decimals.
+  Large whole numbers are written out in full. Each existing corpus cache
+  rereads its metadata files once when the corpus is next opened.
 - Fixed: `quantify()` on a whole corpus with the cache could leave a track file
   computed with other parameters, for example after `minF = 60`, `200` and `60`
   again. A file is now reused only when its content is what that call wrote;
