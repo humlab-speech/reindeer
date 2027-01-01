@@ -57,6 +57,7 @@ Suggests:
     eggstract,
     pladdrr (>= 4.8.34),
     openxlsx,
+    readxl,
     av,
     rstudioapi,
     ggplot2,
@@ -112,6 +113,7 @@ Collate:
     'interop_textgrid.R'
     'json_utils.R'
     'metadata_core.R'
+    'metadata_excel.R'
     'metadata_import_export.R'
     'metadata_unified.R'
     'parallel_utils.R'

@@ -1,5 +1,41 @@
 # reindeer (development version)
 
+- Fixed: importing a workbook changes a field whose name holds a dot (such as
+  `recording.date` from an older import) instead of adding a nested field beside
+  it, after which `export_metadata()` failed.
+- Fixed: `set_metadata(reset = TRUE)` with an invalid value no longer removes the
+  old metadata before stopping with an error.
+- Fixed: a missing value (`NA`) is written to `METADATA.json` as `null`, not as
+  the text `"NA"`, which turned a number column into text.
+- Faster: `quantify()` on a whole corpus with the cache identifies the routine
+  once, not once per recording.
+- Fixed: a workbook from `export_metadata()` can be imported again. Nested
+  fields get one column each (`recording.date`), and only cells that differ from
+  the metadata files are written. Import now needs the readxl package. Header
+  names with spaces are kept as typed (`Native language` used to be imported as
+  `Native.language`).
+- Fixed: CMDI export accepts ISO 639-3 codes (`"eng"`, `"swe"`) as well as
+  language names. Unlisted values resolve to `"und"` instead of erroring, and
+  the language name comes from the shipped vocabulary. An unlisted name keeps
+  the text as typed. A session or bundle with no `Age` omits the Age element
+  instead of erroring.
+- Fixed: metadata writes keep `METADATA.json` and the cache equal. A second
+  write to a nested field no longer drops the first from `get_metadata()`,
+  setting a field to `NULL` brings back the inherited value instead of
+  `"NULL"`, `reset = TRUE` with an empty list works and no longer brings back a
+  legacy `.meta_json`, and numbers are no longer rounded to four decimals.
+  Large whole numbers are written out in full. Each existing corpus cache
+  rereads its metadata files once when the corpus is next opened.
+- Fixed: `quantify()` on a whole corpus with the cache could leave a track file
+  computed with other parameters, for example after `minF = 60`, `200` and `60`
+  again. A file is now reused only when its content is what that call wrote;
+  existing cache entries for whole-file tracks are recomputed once.
+- Fixed: `quantify()` could return another routine's cached results for two
+  `superassp` routines with the same arguments, for example `trk_arf` and
+  `trk_lar`, `trk_rfc` or `trk_lpc`, or `trk_pitch_dio` and
+  `trk_pitch_harvest`. Results computed through the cache with one of two such
+  routines may be wrong. Old cache entries are no longer read, so they are
+  recomputed now; results you have already saved need to be run again.
 - Fixed: saving in `annotate()` and `review()` never finished for a database
   with two or more track files; the page stayed at "Creating bundle json...".
   The bundled Artic is now 1.5.3-humlab-2.0.2 (before: 1.10.0), which also

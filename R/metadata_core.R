@@ -82,6 +82,14 @@ initialize_metadata_schema <- function(con) {
       PRIMARY KEY (db_uuid, rel_path)
     )")
 
+  # metadata_cache_version table - which version of the cache rules the rows of
+  # a database were gathered under (see .metadata_needs_refresh())
+  DBI::dbExecute(con, "
+    CREATE TABLE IF NOT EXISTS metadata_cache_version (
+      db_uuid VARCHAR(36) PRIMARY KEY,
+      version INTEGER
+    )")
+
   # Indices for efficient queries
   DBI::dbExecute(con, "
     CREATE INDEX IF NOT EXISTS idx_metadata_bundle_field
@@ -156,15 +164,23 @@ initialize_metadata_schema <- function(con) {
   )
 }
 
+# Raise when rows written by an earlier version can no longer be trusted:
+# every existing cache then rescans its metadata files once.
+.metadata_cache_version <- 2L
+
 #' Has any tracked METADATA.json file changed since the last gather?
 #'
 #' Compares disk mtimes against the cached values in `metadata_mtime`.
 #' Returns `FALSE` only when the set of files AND their mtimes match
 #' exactly - any added, removed, or modified file triggers a `TRUE`,
-#' i.e. "rebuild needed".
+#' i.e. "rebuild needed". So does a cache gathered by an older version.
 #'
 #' @noRd
 .metadata_needs_refresh <- function(con, basePath, db_uuid) {
+  mark <- DBI::dbGetQuery(con,
+    "SELECT version FROM metadata_cache_version WHERE db_uuid = ?",
+    params = list(db_uuid))$version
+  if (!isTRUE(mark >= .metadata_cache_version)) return(TRUE)
   disk <- .metadata_files_mtime(con, basePath, db_uuid)
   stored <- tryCatch(
     DBI::dbGetQuery(con,
@@ -182,9 +198,12 @@ initialize_metadata_schema <- function(con) {
   any(abs(disk$mtime - stored$mtime) > 1e-3)
 }
 
-#' Persist the current mtime snapshot to the cache.
+#' Persist the current mtime snapshot and cache version to the cache.
 #' @noRd
 .metadata_record_mtime <- function(con, basePath, db_uuid) {
+  DBI::dbExecute(con,
+    "INSERT OR REPLACE INTO metadata_cache_version VALUES (?, ?)",
+    params = list(db_uuid, .metadata_cache_version))
   disk <- .metadata_files_mtime(con, basePath, db_uuid)
   DBI::dbExecute(con, "DELETE FROM metadata_mtime WHERE db_uuid = ?",
                  params = list(db_uuid))
@@ -330,6 +349,7 @@ gather_metadata <- function(corpus_obj, verbose = TRUE, parallel = TRUE) {
         bundle_name <- existing_bundles$name[i]
 
         for (field_name in names(meta_data)) {
+          if (is.null(meta_data[[field_name]])) next
           field_info <- serialize_metadata_value(meta_data[[field_name]])
 
           all_records[[length(all_records) + 1]] <- data.frame(
@@ -383,6 +403,7 @@ gather_metadata <- function(corpus_obj, verbose = TRUE, parallel = TRUE) {
 process_metadata_list <- function(con, db_uuid, session, bundle, meta_list, level,
                                   transaction = TRUE) {
   
+  meta_list <- meta_list[!vapply(meta_list, is.null, logical(1))]
   if (length(meta_list) == 0) return(invisible(NULL))
   
   # Prepare all data first, then do bulk insert
@@ -448,6 +469,27 @@ process_metadata_list <- function(con, db_uuid, session, bundle, meta_list, leve
   })
 }
 
+#' Replace one scope's cache rows with the whole content of its metadata file
+#'
+#' The scope is the database, or `session`, or `bundle` in `session`. `data` is
+#' what the file holds now; its `null` fields get no row.
+#' @noRd
+.cache_scope <- function(con, db_uuid, session = NULL, bundle = NULL, data) {
+  level <- if (is.null(session)) "database"
+           else if (is.null(bundle)) "session"
+           else "bundle"
+  where <- c("db_uuid = ?", if (!is.null(session)) "session = ?",
+             if (!is.null(bundle)) "bundle = ?")
+  DBI::dbWithTransaction(con, {
+    DBI::dbExecute(con,
+      sprintf("DELETE FROM metadata_%s WHERE %s", level,
+              paste(where, collapse = " AND ")),
+      params = c(list(db_uuid), session, bundle))
+    process_metadata_list(con, db_uuid, session, bundle, as.list(data), level,
+                          transaction = FALSE)
+  })
+}
+
 #' Evaluate `code` in a transaction unless the caller already holds one
 #' @noRd
 .maybe_tx <- function(con, transaction, code) {
@@ -473,6 +515,93 @@ process_metadata_list <- function(con, db_uuid, session, bundle, meta_list, leve
   })
 }
 
+#' Is `x` a whole number that jsonlite's 15 significant digits would round?
+#' @noRd
+.is_large_whole <- function(x) {
+  is.finite(x) & abs(x) >= 1e15 & abs(x) <= 2^53 & x == trunc(x)
+}
+
+#' Does `x` need .verbatim_whole() to change anything?
+#' @noRd
+.needs_verbatim <- function(x) {
+  if (inherits(x, "json") || is.data.frame(x)) return(TRUE)
+  if (is.list(x)) return(any(vapply(x, .needs_verbatim, logical(1))))
+  is.numeric(x) && !is.object(x) && any(!is.finite(x) | .is_large_whole(x))
+}
+
+#' Prepare one data frame column
+#'
+#' jsonlite writes the data frame itself, so that row names and matrix columns
+#' stay as they are and a missing cell adds no key. Arrays of objects are read
+#' as data frames: an object a row did not have is an empty row of a data frame
+#' column or a `NULL` cell of a list column, which jsonlite would write as `{}`
+#' or `null`. Such a column becomes verbatim JSON with `NA` there.
+#' @noRd
+.verbatim_column <- function(x) {
+  if (inherits(x, "json")) x <- unclass(x)
+  cell <- function(v) .metadata_json(v)
+  if (is.data.frame(x)) {
+    text <- vapply(seq_len(nrow(x)), function(i) {
+      sub("^\\[(.*)\\]$", "\\1", cell(x[i, , drop = FALSE]))
+    }, character(1))
+    if (length(x) == 0L || !any(text == "{}")) return(.verbatim_whole(x))
+    text[text == "{}"] <- NA
+  } else if (is.list(x)) {
+    absent <- vapply(x, is.null, logical(1))
+    if (!any(absent)) return(.verbatim_whole(x))
+    text <- rep(NA_character_, length(x))
+    text[!absent] <- vapply(x[!absent], cell, character(1))
+  } else if (!is.numeric(x) || is.object(x)) {
+    return(x)
+  } else if (length(dim(x)) == 2L) {
+    if (!.needs_verbatim(x)) return(x)
+    return(lapply(seq_len(nrow(x)), function(i) .verbatim_whole(as.list(x[i, ]))))
+  } else {
+    if (!any(.is_large_whole(x), na.rm = TRUE)) return(x)
+    text <- rep(NA_character_, length(x))
+    text[!is.na(x)] <- vapply(x[!is.na(x)], cell, character(1))
+  }
+  structure(text, class = "json")
+}
+
+#' Prepare a value for `toJSON(digits = NA, json_verbatim = TRUE)`
+#'
+#' Large whole numbers become verbatim JSON holding all their digits, and a
+#' missing number outside a data frame becomes `null` (jsonlite would write
+#' `"NA"`); every other number is left to jsonlite. A `"json"` class that came in with the
+#' value is removed, so that only JSON made here is ever written verbatim.
+#' @noRd
+.verbatim_whole <- function(x) {
+  if (!.needs_verbatim(x)) return(x)
+  if (inherits(x, "json")) x <- unclass(x)
+  if (is.data.frame(x)) {
+    for (k in seq_along(x)) x[[k]] <- .verbatim_column(x[[k]])
+    return(x)
+  }
+  if (is.list(x)) {
+    x[] <- lapply(x, .verbatim_whole)
+    return(x)
+  }
+  if (!is.numeric(x)) return(x)
+  if (length(dim(x)) > 1L) {
+    return(lapply(unname(asplit(x, 1L)), function(row) {
+      .verbatim_whole(if (length(dim(row)) > 1L) row else as.list(row))
+    }))
+  }
+  if (length(x) != 1L) return(lapply(as.vector(x), .verbatim_whole))
+  if (!is.finite(x)) return(NA)
+  if (!.is_large_whole(x)) return(unname(x))
+  structure(sprintf("%.0f", x), class = "json")
+}
+
+#' `jsonlite::toJSON()` for metadata
+#' @noRd
+.metadata_json <- function(x, ...) {
+  as.character(jsonlite::toJSON(.verbatim_whole(x), auto_unbox = TRUE,
+                                digits = NA, json_verbatim = TRUE,
+                                null = "null", ...))
+}
+
 #' Serialize a metadata value for storage
 #' @keywords internal
 #' @noRd
@@ -486,8 +615,7 @@ serialize_metadata_value <- function(value) {
   # silently dropped: project = list(name = , description = ) kept only the name.
   if (is.list(value) || length(value) > 1L) {
     return(list(
-      value = as.character(jsonlite::toJSON(value, auto_unbox = TRUE,
-                                            null = "null")),
+      value = .metadata_json(value),
       type = "json"
     ))
   }
@@ -496,7 +624,9 @@ serialize_metadata_value <- function(value) {
   } else if (is.integer(value)) {
     return(list(value = as.character(value), type = "integer"))
   } else if (is.numeric(value)) {
-    return(list(value = as.character(value), type = "numeric"))
+    text <- if (.is_large_whole(value)) sprintf("%.0f", value)
+            else as.character(value)
+    return(list(value = text, type = "numeric"))
   } else if (inherits(value, "Date")) {
     return(list(value = as.character(value), type = "date"))
   } else if (inherits(value, "POSIXt")) {
@@ -616,11 +746,11 @@ get_metadata <- function(corpus_obj, session_pattern = ".*", bundle_pattern = ".
   # then left-join each level and COALESCE in precedence order.
   query <- "
     WITH field_universe AS (
-      SELECT DISTINCT field_name FROM metadata_bundle   WHERE db_uuid = ?
+      SELECT DISTINCT field_name FROM metadata_bundle   WHERE db_uuid = ? AND field_type <> 'NULL'
       UNION
-      SELECT DISTINCT field_name FROM metadata_session  WHERE db_uuid = ?
+      SELECT DISTINCT field_name FROM metadata_session  WHERE db_uuid = ? AND field_type <> 'NULL'
       UNION
-      SELECT DISTINCT field_name FROM metadata_database WHERE db_uuid = ?
+      SELECT DISTINCT field_name FROM metadata_database WHERE db_uuid = ? AND field_type <> 'NULL'
     ),
     cells AS (
       SELECT b.session, b.name AS bundle, f.field_name
@@ -637,12 +767,12 @@ get_metadata <- function(corpus_obj, session_pattern = ".*", bundle_pattern = ".
     FROM cells c
     LEFT JOIN metadata_bundle mb
       ON mb.db_uuid = ? AND mb.session = c.session
-     AND mb.bundle  = c.bundle AND mb.field_name = c.field_name
+     AND mb.bundle  = c.bundle AND mb.field_name = c.field_name AND mb.field_type <> 'NULL'
     LEFT JOIN metadata_session ms
       ON ms.db_uuid = ? AND ms.session = c.session
-     AND ms.field_name = c.field_name
+     AND ms.field_name = c.field_name AND ms.field_type <> 'NULL'
     LEFT JOIN metadata_database md
-      ON md.db_uuid = ? AND md.field_name = c.field_name
+      ON md.db_uuid = ? AND md.field_name = c.field_name AND md.field_type <> 'NULL'
     WHERE COALESCE(mb.field_value, ms.field_value, md.field_value) IS NOT NULL
   "
 

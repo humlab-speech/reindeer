@@ -92,7 +92,7 @@ get_corpus_cached <- function(.segments, .from = NULL) {
 
 #' Bump to invalidate every existing quantify cache entry.
 #' @noRd
-.cache_schema <- 3L
+.cache_schema <- 4L
 
 #' Identity of a DSP routine for cache keys
 #'
@@ -102,29 +102,114 @@ get_corpus_cached <- function(.segments, .from = NULL) {
 #' @noRd
 .fn_identity <- function(fn) {
   if (!is.function(fn)) return(paste(as.character(fn), collapse = "|"))
-  env <- environment(fn)
-  pkg <- if (!is.null(env) && isNamespace(env)) getNamespaceName(env) else NA_character_
-  ver <- if (is.na(pkg)) NA_character_ else as.character(utils::packageVersion(pkg))
-  # A closure's behaviour also depends on what its body refers to outside the
-  # function: captured values (probe_dsp(1) vs probe_dsp(2)) and user-defined
-  # helper functions (digested one level deep: formals + body). Namespace and
-  # base functions are covered by package name + version of the callee.
-  captured <- NULL
-  if (is.na(pkg) && !is.null(env)) {
-    used <- sort(unique(all.names(body(fn))))
-    found <- mget(used, envir = env, inherits = TRUE, ifnotfound = list(NULL))
-    keep <- vapply(found, function(o) {
-      if (is.null(o)) return(FALSE)
-      if (!is.function(o)) return(TRUE)
-      e <- environment(o)
-      !is.null(e) && !isNamespace(e) && !identical(e, baseenv())
-    }, logical(1))
-    captured <- lapply(found[keep], function(o)
-      if (is.function(o)) list(formals(o), body(o)) else o)
-    # the locals of fn itself would also match by name; they are in body()
-    captured <- captured[setdiff(names(captured), names(formals(fn)))]
+  digest::digest(.fn_parts(fn), algo = "xxhash64")
+}
+
+#' What [.fn_identity()] digests
+#'
+#' An S7 generic (every superassp routine) has no behaviour of its own: its
+#' body is only `S7::S7_dispatch()`. It is described by its registered methods.
+#'
+#' A closure also depends on what its body refers to outside itself: captured
+#' values (probe_dsp(1) vs probe_dsp(2)) and the functions it calls through
+#' them, which are described the same way. A function made inside a package is
+#' covered by that package's version from the namespace upwards, so the user's
+#' globals are only looked at for the user's own functions.
+#'
+#' @param visited Functions already described, so that helpers referring to
+#'   each other do not recurse for ever
+#' @noRd
+.fn_parts <- function(fn, visited = new.env(parent = emptyenv())) {
+  if (is.primitive(fn)) return(deparse(fn))
+  i <- Position(function(f) identical(f, fn), visited$fns)
+  if (!is.na(i)) return(list("seen", i))
+  visited$fns <- c(visited$fns, fn)
+  if (inherits(fn, "S7_generic")) {
+    name <- attr(fn, "name")
+    return(list(name, attr(fn, "dispatch_args"), .code_parts(formals(fn)),
+                .exporter_versions(name, fn),
+                .method_parts(attr(fn, "methods"), visited)))
   }
-  digest::digest(list(pkg, ver, formals(fn), body(fn), captured), algo = "xxhash64")
+  env <- environment(fn)
+  code <- list(.code_parts(formals(fn)), .code_parts(body(fn)))
+  if (isNamespace(env)) return(list(.package_version_of(env), code))
+
+  frames <- list()
+  top <- env
+  while (!isNamespace(top) && !identical(top, globalenv()) &&
+         !identical(top, emptyenv())) {
+    frames <- c(frames, top)
+    top <- parent.env(top)
+  }
+  # default arguments name functions too; [-1] drops the `list` added here
+  defaults <- all.names(as.call(c(quote(list), as.list(formals(fn)))))[-1]
+  used <- sort(unique(c(all.names(body(fn)), defaults)), method = "radix")
+  # the locals of fn itself would also match by name; they are in body()
+  used <- setdiff(used, c("", names(formals(fn))))
+  found <- if (identical(top, globalenv())) {
+    mget(used, envir = env, inherits = TRUE, ifnotfound = list(NULL))
+  } else {
+    lapply(stats::setNames(nm = used), function(n) {
+      for (frame in frames) {
+        if (exists(n, envir = frame, inherits = FALSE)) return(get(n, envir = frame))
+      }
+      NULL
+    })
+  }
+  found <- found[!vapply(found, is.null, logical(1))]
+  captured <- lapply(found, function(o) {
+    # values keep their attributes: a formula's or quosure's environment counts
+    if (is.function(o)) .fn_parts(o, visited) else o
+  })
+  list(if (isNamespace(top)) .package_version_of(top), code, captured)
+}
+
+#' Name and version of a package namespace
+#' @noRd
+.package_version_of <- function(ns) {
+  pkg <- getNamespaceName(ns)
+  c(unname(pkg), as.character(utils::packageVersion(pkg)))
+}
+
+#' Code without its source references
+#'
+#' With `keep.source = TRUE` braces and inner functions carry srcref and
+#' srcfile objects, which differ between two identical definitions and between
+#' sessions.
+#' @noRd
+.code_parts <- function(x) {
+  if (inherits(x, "srcref")) return(NULL)
+  if (!is.call(x) && !is.pairlist(x)) return(x)
+  parts <- as.list(x)
+  attributes(parts) <- list(names = names(x))  # the source is in the others
+  for (i in seq_along(parts)) {
+    if (!identical(parts[[i]], quote(expr = ))) {
+      parts[i] <- list(.code_parts(parts[[i]]))
+    }
+  }
+  list(typeof(x), parts)
+}
+
+#' The methods of an S7 generic, by the class they are registered for
+#'
+#' The table is an environment, nested once per further dispatch argument.
+#' @noRd
+.method_parts <- function(table, visited) {
+  classes <- sort(ls(table, all.names = TRUE), method = "radix")
+  stats::setNames(lapply(classes, function(cl) {
+    m <- get(cl, envir = table)
+    if (is.environment(m)) .method_parts(m, visited) else .fn_parts(m, visited)
+  }), classes)
+}
+
+#' Versions of the loaded packages that export this very object
+#' @noRd
+.exporter_versions <- function(name, fn) {
+  owners <- Filter(function(ns) {
+    name %in% getNamespaceExports(ns) &&
+      identical(getExportedValue(ns, name), fn)
+  }, sort(loadedNamespaces(), method = "radix"))
+  vapply(owners, function(ns) as.character(utils::packageVersion(ns)), character(1))
 }
 
 #' Signal file mtime + size, one string per file

@@ -154,10 +154,10 @@ derive_dsp_parameters <- function(dsp_fun, metadata, metadata_fields, user_param
     FROM bundle b
     CROSS JOIN f
     LEFT JOIN metadata_bundle mb ON mb.db_uuid = b.db_uuid AND mb.session = b.session
-      AND mb.bundle = b.name AND mb.field_name = f.field_name
+      AND mb.bundle = b.name AND mb.field_name = f.field_name AND mb.field_type <> 'NULL'
     LEFT JOIN metadata_session ms ON ms.db_uuid = b.db_uuid AND ms.session = b.session
-      AND ms.field_name = f.field_name
-    LEFT JOIN metadata_database md ON md.db_uuid = b.db_uuid AND md.field_name = f.field_name
+      AND ms.field_name = f.field_name AND ms.field_type <> 'NULL'
+    LEFT JOIN metadata_database md ON md.db_uuid = b.db_uuid AND md.field_name = f.field_name AND md.field_type <> 'NULL'
     WHERE b.db_uuid = ?
       AND COALESCE(mb.field_value, ms.field_value, md.field_value) IS NOT NULL", values),
     params = c(as.list(fields), list(corpus_obj@.uuid)))

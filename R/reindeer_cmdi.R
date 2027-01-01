@@ -552,7 +552,7 @@ create_media_session_cmdi <- function(corpus, session, bundle = NULL,
 
   sl <- A(ms, "SubjectLanguages")
   sll <- A(sl, "SubjectLanguage"); lang <- A(sll, "Language")
-  A(lang, "LanguageName", if (nzchar(langs[[1]])) tools::toTitleCase(langs[[1]]) else "Undetermined")
+  A(lang, "LanguageName", .iso639_name(langs[[1]]))
   iso <- A(lang, "ISO639"); A(iso, "iso-639-3-code", .iso639_3(langs[[1]]))
 
   ## Actors -----------------------------------------------------------------
@@ -561,7 +561,7 @@ create_media_session_cmdi <- function(corpus, session, bundle = NULL,
     act <- A(acts, "media-session-actor")               # actor fields, in order
     A(act, "Role", "speaker")
     if (.nz(a$id))         A(act, "Name", a$id)
-    age <- suppressWarnings(as.numeric(a$age))
+    age <- if (is.null(a$age)) NA_real_ else suppressWarnings(as.numeric(a$age))
     if (!is.na(age))       A(act, "Age", age)            # xs:decimal
     A(act, "Sex", .map_sex(a$gender %or_empty% a$sex))         # enum
     if (.nz(a$education))  A(act, "Education", a$education)
@@ -586,19 +586,48 @@ create_media_session_cmdi <- function(corpus, session, bundle = NULL,
   invisible(root)
 }
 
-#' Best-effort ISO 639-3 code for a language name (defaults to "und")
+#' Best-effort ISO 639-3 code for a language code or name (defaults to "und")
+#'
+#' A three-letter code is taken as it is; otherwise the name is looked up.
 #' @keywords internal
 #' @noRd
 .iso639_3 <- function(language) {
-  if (is.null(language) || !nzchar(language)) return("und")
+  if (!.nz(language)) return("und")
+  key <- tolower(language)
+  if (grepl("^[a-z]{3}$", key)) return(key)
   m <- c(english = "eng", swedish = "swe", norwegian = "nor", danish = "dan",
          finnish = "fin", german = "deu", french = "fra", spanish = "spa",
          italian = "ita", dutch = "nld", icelandic = "isl",
          "northern sami" = "sme", sami = "smi")
-  key <- tolower(language)
-  if (!is.null(m[[key]])) m[[key]]
-  else if (grepl("^[a-z]{3}$", key)) key
-  else "und"
+  if (key %in% names(m)) unname(m[[key]]) else "und"
+}
+
+#' Language labels keyed by ISO 639-3 code, from the shipped vocabulary
+#' @keywords internal
+#' @noRd
+.iso639_labels <- function() {
+  path <- system.file("schemas/tundra/vocabularies.json", package = "reindeer")
+  entries <- jsonlite::read_json(path, simplifyVector = FALSE)$language
+  stats::setNames(
+    vapply(entries, function(e) e$label$en, character(1)),
+    vapply(entries, function(e) e$value, character(1)))
+}
+
+#' Display name for a language code or name
+#'
+#' NULL, NA and "" give "Undetermined". Otherwise the vocabulary label of the
+#' resolved code. Without a label: the code itself for an unlisted code, else
+#' the input as typed (title-cased for a mapped name) so a user's text is kept.
+#' @keywords internal
+#' @noRd
+.iso639_name <- function(language) {
+  if (!.nz(language)) return("Undetermined")
+  code <- .iso639_3(language)
+  if (code == "und" && tolower(language) != "und") return(language)
+  label <- .iso639_labels()[code]
+  if (!is.na(label)) return(unname(label))
+  if (identical(code, tolower(language))) return(code)
+  tools::toTitleCase(language)
 }
 
 #' Map a reindeer profile name to a CLARIN Component Registry profile ID
@@ -911,7 +940,7 @@ generate_cmdi_xml <- function(profile, db_name, db_uuid, corpus_title,
   for (lg in langs) {
     sll <- A(sl, "SubjectLanguage")
     lang <- A(sll, "Language")
-    A(lang, "LanguageName", if (nzchar(lg)) tools::toTitleCase(lg) else "Undetermined")
+    A(lang, "LanguageName", .iso639_name(lg))
     iso <- A(lang, "ISO639")
     A(iso, "iso-639-3-code", .iso639_3(lg))                   # enum
   }
@@ -951,7 +980,7 @@ generate_cmdi_xml <- function(profile, db_name, db_uuid, corpus_title,
   ti <- A(root, "TechnicalInfo")
   lscr <- A(ti, "LanguageScripts"); lsg <- A(lscr, "LanguageScriptGrp")
   A(lsg, "ScriptName", "Latin")
-  A(lsg, "LanguageScript", if (nzchar(langs[[1]])) tools::toTitleCase(langs[[1]]) else "Undetermined")
+  A(lsg, "LanguageScript", .iso639_name(langs[[1]]))
 
   invisible(root)
 }

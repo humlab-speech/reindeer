@@ -223,6 +223,7 @@ NULL
   # Main process: derive parameters, build cache keys and look up the cache.
   # Workers only compute, so no connection ever crosses a process boundary.
   n_bundles <- nrow(signal_files_with_meta)
+  fn_id <- if (!is.null(cache_conn)) .fn_identity(.using)
   jobs <- lapply(seq_len(n_bundles), function(i) {
     bundle_row <- signal_files_with_meta[i, ]
     dsp_params <- derive_dsp_parameters(
@@ -238,11 +239,14 @@ NULL
       info <- file.info(bundle_row$full_path)
       cache_key <- digest::digest(list(
         bundle_row$full_path, info$mtime, info$size,
-        dsp_params, .fn_identity(.using), dsp_ext, .cache_schema
+        dsp_params, fn_id, dsp_ext, .cache_schema
       ))
-      # A cache hit only counts while the output file it stands for exists.
+      # The output file is shared by every parameter set, so a hit only counts
+      # while it holds what this key's call wrote. A content hash, not
+      # mtime+size: two SSFF files often have the same size.
       cached <- !.force && file.exists(out_file) &&
-        !is.null(.get_persistent_cache(cache_key, cache_conn))
+        identical(.get_persistent_cache(cache_key, cache_conn),
+                  unname(tools::md5sum(out_file)))
     }
     list(bundle = bundle_row$bundle, session = bundle_row$session,
          full_path = bundle_row$full_path, out_file = out_file,
@@ -273,7 +277,8 @@ NULL
       if (is.null(err)) unlink(backup) else file.rename(backup, job$out_file)
     }
     list(success = is.null(err), bundle = job$bundle, session = job$session,
-         cache_key = job$cache_key, out_file = job$out_file, error = err)
+         cache_key = job$cache_key, out_file = job$out_file, error = err,
+         output_md5 = if (is.null(err)) unname(tools::md5sum(job$out_file)))
   }
 
   # The caller's future::plan() decides whether this runs in parallel.
@@ -281,15 +286,12 @@ NULL
                                          future.seed = TRUE)
 
   if (!is.null(cache_conn)) {
-    miss_keys <- unique(vapply(
-      Filter(function(x) isTRUE(x$success) && !isTRUE(x$cached), results),
-      function(x) x$cache_key %or_empty% NA_character_, character(1)))
-    miss_keys <- miss_keys[!is.na(miss_keys)]
-    if (length(miss_keys) > 0) {
-      .set_persistent_cache_batch(
-        lapply(miss_keys, function(k) list(cache_key = k, result = TRUE)),
-        cache_conn, format = .cache_format)
-    }
+    written <- Filter(function(x) {
+      isTRUE(x$success) && !isTRUE(x$cached) && !is.na(x$cache_key)
+    }, results)
+    .set_persistent_cache_batch(
+      lapply(written, function(x) list(cache_key = x$cache_key, result = x$output_md5)),
+      cache_conn, format = .cache_format)
   }
 
   successes <- Filter(function(x) isTRUE(x$success), results)

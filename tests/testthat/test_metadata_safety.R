@@ -223,3 +223,266 @@ test_that("mtime snapshot works when basePath holds regex metacharacters", {
   snap <- reindeer:::.metadata_files_mtime(con, corp@basePath, corp@.uuid)
   expect_false(any(grepl(":|\\\\|^/", snap$rel_path)))
 })
+
+cache_rows <- function(corp) {
+  con <- get_corpus_connection(corp)
+  q <- function(table, keys) {
+    DBI::dbGetQuery(con, sprintf(
+      "SELECT %s, field_value, field_type FROM %s WHERE db_uuid = ? ORDER BY %s",
+      keys, table, keys), params = list(corp@.uuid))
+  }
+  list(database = q("metadata_database", "field_name"),
+       session = q("metadata_session", "session, field_name"),
+       bundle = q("metadata_bundle", "session, bundle, field_name"))
+}
+rescan <- function(corp) {
+  DBI::dbExecute(get_corpus_connection(corp),
+                 "DELETE FROM metadata_mtime WHERE db_uuid = ?",
+                 params = list(corp@.uuid))
+  gather_metadata(corp, verbose = FALSE)
+}
+levels_of <- function(fx) {
+  list(database = list(),
+       session = list(session = fx$ses),
+       bundle = list(session = fx$ses, bundle = fx$bndl))
+}
+
+test_that("a second write to a nested object keeps the first in the cache", {
+  skip_if_no_emuR()
+  for (scope in levels_of(meta_fixture())) {
+    fx <- meta_fixture()
+    write <- function(x) do.call(set_metadata, c(list(fx$corp, x), scope))
+    write(list(recording = list(location = "A")))
+    write(list(recording = list(equipment = "mic")))
+    expect_equal(bundle_meta(fx)$recording[[1]],
+                 list(location = "A", equipment = "mic"))
+    written <- cache_rows(fx$corp)
+    rescan(fx$corp)
+    expect_equal(cache_rows(fx$corp), written)
+  }
+})
+
+test_that("NULL removes a value, and old NULL cache rows are ignored", {
+  skip_if_no_emuR()
+  fx <- meta_fixture()
+  set_metadata(fx$corp, list(Environment = "field"), session = fx$ses)
+  set_metadata(fx$corp, list(Environment = "vehicle"),
+               session = fx$ses, bundle = fx$bndl)
+  set_metadata(fx$corp, list(Environment = NULL),
+               session = fx$ses, bundle = fx$bndl)
+  expect_equal(bundle_meta(fx)$Environment, "field")
+  expect_false("NULL" %in% cache_rows(fx$corp)$bundle$field_type)
+
+  # a cache written by an earlier version holds "NULL" rows
+  con <- get_corpus_connection(fx$corp)
+  DBI::dbExecute(con,
+    "INSERT OR REPLACE INTO metadata_bundle VALUES (?, ?, ?, ?, 'NULL', 'NULL')",
+    params = list(fx$corp@.uuid, fx$ses, fx$bndl, "Environment"))
+  DBI::dbExecute(con,
+    "INSERT OR REPLACE INTO metadata_database VALUES (?, 'Ghost', 'NULL', 'NULL')",
+    params = list(fx$corp@.uuid))
+  expect_equal(bundle_meta(fx)$Environment, "field")
+  expect_false("Ghost" %in% names(bundle_meta(fx)))
+  expect_equal(reindeer:::get_metadata_field_values(
+    con, fx$corp@.uuid, "Environment", fx$ses, fx$bndl), "field")
+  expect_equal(reindeer:::.speaker_metadata(
+    fx$corp, data.frame(session = fx$ses, bundle = fx$bndl),
+    "Environment")$Environment, "field")
+})
+
+test_that("a null in a metadata file is not cached by a rescan", {
+  skip_if_no_emuR()
+  fx <- meta_fixture()
+  set_metadata(fx$corp, list(Environment = "field"), session = fx$ses)
+  writeLines('{"Environment": null, "Age": 3}',
+             file.path(bundle_dir(fx), "METADATA.json"))
+  rescan(fx$corp)
+  expect_equal(bundle_meta(fx)$Environment, "field")
+  expect_equal(cache_rows(fx$corp)$bundle$field_name, "Age")
+})
+
+test_that("reset with an empty list empties each level", {
+  skip_if_no_emuR()
+  for (scope in levels_of(meta_fixture())) {
+    fx <- meta_fixture()
+    do.call(set_metadata, c(list(fx$corp, list(Old = "yes")), scope))
+    expect_no_error(
+      do.call(set_metadata, c(list(fx$corp, list(), reset = TRUE), scope)))
+    expect_false("Old" %in% names(bundle_meta(fx)))
+    rescan(fx$corp)
+    expect_false("Old" %in% names(bundle_meta(fx)))
+  }
+})
+
+test_that("reset does not bring back a legacy .meta_json", {
+  skip_if_no_emuR()
+  fx <- meta_fixture()
+  jsonlite::write_json(
+    list(Speaker = "P9"),
+    file.path(bundle_dir(fx), paste0(fx$bndl, ".meta_json")), auto_unbox = TRUE)
+  set_metadata(fx$corp, list(Age = 5), session = fx$ses, bundle = fx$bndl,
+               reset = TRUE)
+  expect_false("Speaker" %in% names(bundle_meta(fx)))
+  rescan(fx$corp)
+  expect_false("Speaker" %in% names(bundle_meta(fx)))
+})
+
+test_that("numbers keep their digits in the file and the cache", {
+  skip_if_no_emuR()
+  values <- list(small = 0.123456789, large = 5214.5678,
+                 both = c(0.123456789, 5214.5678))
+  for (scope in levels_of(meta_fixture())) {
+    fx <- meta_fixture()
+    do.call(set_metadata, c(list(fx$corp, values), scope))
+    # an unrelated write must not round what is already there
+    do.call(set_metadata, c(list(fx$corp, list(Note = "x")), scope))
+    dir <- do.call(file.path, as.list(c(
+      fx$corp@basePath,
+      if (!is.null(scope$session)) paste0(scope$session, "_ses"),
+      if (!is.null(scope$bundle)) paste0(scope$bundle, "_bndl"))))
+    written <- jsonlite::read_json(file.path(dir, "METADATA.json"),
+                                   simplifyVector = TRUE)
+    expect_identical(written[names(values)], values)
+    m <- bundle_meta(fx)
+    expect_identical(m$small, values$small)
+    expect_identical(m$large, values$large)
+    expect_identical(m$both[[1]], values$both)
+    before <- cache_rows(fx$corp)
+    rescan(fx$corp)
+    expect_equal(cache_rows(fx$corp), before)
+  }
+})
+
+# A cache as the old bug left it: the file holds both keys, the cache only the
+# last one written, and the recorded mtimes are up to date.
+damaged_cache <- function(mark_sql) {
+  fx <- meta_fixture()
+  set_metadata(fx$corp, list(recording = list(location = "A")),
+               session = fx$ses, bundle = fx$bndl)
+  set_metadata(fx$corp, list(recording = list(equipment = "mic")),
+               session = fx$ses, bundle = fx$bndl)
+  con <- get_corpus_connection(fx$corp)
+  DBI::dbExecute(con,
+    "UPDATE metadata_bundle SET field_value = '{\"equipment\":\"mic\"}'
+     WHERE db_uuid = ? AND field_name = 'recording'",
+    params = list(fx$corp@.uuid))
+  DBI::dbExecute(con, mark_sql)
+  fx
+}
+old_marks <- c(missing = "DROP TABLE IF EXISTS metadata_cache_version",
+               older = "UPDATE metadata_cache_version SET version = 1")
+
+test_that("opening a corpus rescans a cache from an older version once", {
+  skip_if_no_emuR()
+  for (mark_sql in old_marks) {
+    fx <- damaged_cache(mark_sql)
+    fx$corp <- corpus(fx$corp@basePath, verbose = FALSE)
+    expect_equal(bundle_meta(fx)$recording[[1]],
+                 list(location = "A", equipment = "mic"))
+    expect_false(reindeer:::.metadata_needs_refresh(
+      get_corpus_connection(fx$corp), fx$corp@basePath, fx$corp@.uuid))
+  }
+})
+
+test_that("a malformed file stops that rescan and leaves the cache", {
+  skip_if_no_emuR()
+  fx <- damaged_cache(old_marks[["missing"]])
+  f <- file.path(bundle_dir(fx), "METADATA.json")
+  mtime <- file.mtime(f)
+  writeLines("{ not json", f)
+  Sys.setFileTime(f, mtime)
+  before <- cache_rows(fx$corp)
+  expect_error(corpus(fx$corp@basePath, verbose = FALSE),
+               class = "reindeer_metadata_error")
+  expect_equal(cache_rows(fx$corp), before)
+  expect_true(reindeer:::.metadata_needs_refresh(
+    get_corpus_connection(fx$corp), fx$corp@basePath, fx$corp@.uuid))
+})
+
+test_that("whole numbers are written exactly, fractions as short as before", {
+  skip_if_no_emuR()
+  values <- list(id = 1234567890123456, max = 2^53, tenth = 0.1,
+                 mixed = c(1234567890123456, 0.123456789, 5214.5678),
+                 Place = "Ume\u00e5 0.10 \"1234567890123456\"")
+  for (scope in levels_of(meta_fixture())) {
+    fx <- meta_fixture()
+    do.call(set_metadata, c(list(fx$corp, values), scope))
+    do.call(set_metadata, c(list(fx$corp, list(Note = "x")), scope))
+    dir <- do.call(file.path, as.list(c(
+      fx$corp@basePath,
+      if (!is.null(scope$session)) paste0(scope$session, "_ses"),
+      if (!is.null(scope$bundle)) paste0(scope$bundle, "_bndl"))))
+    f <- file.path(dir, "METADATA.json")
+    text <- paste(readLines(f, encoding = "UTF-8"), collapse = "\n")
+    expect_match(text, "\"id\": 1234567890123456,", fixed = TRUE)
+    expect_match(text, "\"max\": 9007199254740992,", fixed = TRUE)
+    expect_match(text, "\"tenth\": 0.1,", fixed = TRUE)
+    expect_match(
+      text, "1234567890123456,\\s*0[.]123456789,\\s*5214[.]5678\\s*\\]")
+    expect_identical(
+      jsonlite::read_json(f, simplifyVector = TRUE)[names(values)], values)
+    m <- bundle_meta(fx)
+    expect_identical(m$id, values$id)
+    expect_identical(m$max, values$max)
+    expect_identical(m$mixed[[1]], values$mixed)
+    expect_identical(m$Place, values$Place)
+    before <- cache_rows(fx$corp)
+    cached <- do.call(rbind, lapply(before, function(x) {
+      x[, c("field_name", "field_value")]
+    }))
+    expect_equal(cached$field_value[cached$field_name == "max"],
+                 "9007199254740992")
+    rescan(fx$corp)
+    expect_equal(cache_rows(fx$corp), before)
+  }
+})
+
+round_trip <- function(x) {
+  f <- withr::local_tempfile(fileext = ".json")
+  reindeer:::.write_metadata_file(x, f)
+  text <- paste(readLines(f), collapse = "\n")
+  expect_true(jsonlite::validate(text))
+  reindeer:::.read_metadata_file(f)
+}
+
+test_that("decimals are written and read back unchanged", {
+  withr::local_seed(1)
+  values <- c(sample(1e6, 3000) / 100, sample(1e8, 3000) / 1e4,
+              9696.0957, 94.47)
+  scalars <- stats::setNames(as.list(values),
+                             paste0("v", seq_along(values)))
+  expect_identical(lapply(round_trip(scalars), as.numeric), scalars)
+  expect_identical(round_trip(list(a = values))$a, values)
+  # a large whole number in the same array must not change the others
+  mixed <- c(2^53, values)
+  expect_identical(round_trip(list(a = mixed))$a, mixed)
+  cached <- reindeer:::serialize_metadata_value(mixed)$value
+  expect_identical(jsonlite::fromJSON(cached), mixed)
+})
+
+test_that("large whole numbers stay exact in any structure", {
+  x <- list(nested = list(a = list(b = 1234567890123456)),
+            negative = -2^53,
+            matrix = matrix(c(2^53, 1, 2, 1234567890123456), 2),
+            frame = data.frame(id = c(2^53, NA), name = c("a", "b")),
+            gap = c(2^53, NA))
+  back <- round_trip(x)
+  expect_identical(back$nested, x$nested)
+  expect_identical(back$negative, x$negative)
+  expect_identical(back$matrix, x$matrix)
+  expect_identical(back$frame, x$frame)
+  expect_identical(back$gap[1], 2^53)
+})
+
+test_that("double.xmax gives valid JSON", {
+  round_trip(list(big = .Machine$double.xmax))
+})
+
+test_that("a string is never written as raw JSON", {
+  x <- list(a = structure('{"evil":1}', class = "json"),
+            b = list(structure("[1]", class = "json")),
+            id = 2^53)
+  back <- round_trip(x)
+  expect_identical(back$a, '{"evil":1}')
+  expect_identical(as.character(back$b), "[1]")
+})
