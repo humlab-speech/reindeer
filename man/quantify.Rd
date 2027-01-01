@@ -136,5 +136,8 @@ quantify(segs, superassp::trk_formant_forest, nominalF1 = 500, windowSize = 20)
 }
 \seealso{
 \code{\link[=biographize]{biographize()}}, \code{\link[=dsp_parameters]{dsp_parameters()}}, \code{\link[=clear_cache]{clear_cache()}}
+
+Other signal:
+\code{\link[=extract_samples]{extract_samples()}}
 }
 \concept{signal}
