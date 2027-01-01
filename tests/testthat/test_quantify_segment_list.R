@@ -197,30 +197,31 @@ test_that("quantify with metadata derivation works", {
   }
 })
 
-test_that("quantify parallel processing works", {
+test_that("quantify gives the same result under a parallel future plan", {
   skip_if_not_installed("emuR")
   skip_if_not_installed("future")
-  skip_if_not_installed("furrr")
+  skip_if_not_installed("future.apply")
 
   corp <- create_shared_ae_corpus()
   ae_path <- get_shared_ae_path()
   seg_list <- query(corp, "Phonetic == n", lazy = FALSE)
   seg_list@db_path <- ae_path
 
+  # Deterministic: the value depends on the segment only
   fake_dsp <- function(listOfFiles, beginTime, endTime, toFile = FALSE, verbose = FALSE, ...) {
-    Sys.sleep(0.01)
-    data.frame(value = runif(1))
+    data.frame(value = endTime - beginTime)
   }
 
-  result_parallel <- quantify(seg_list, fake_dsp,
-                              .workers = 2,
-                              .verbose = FALSE)
-  result_sequential <- quantify(seg_list, fake_dsp,
-                                .verbose = FALSE)
+  result_sequential <- quantify(seg_list, fake_dsp, .use_cache = FALSE, .verbose = FALSE)
+
+  old <- future::plan(future::multisession, workers = 2)
+  withr::defer(future::plan(old))
+  expect_no_warning(
+    result_parallel <- quantify(seg_list, fake_dsp, .use_cache = FALSE, .verbose = FALSE)
+  )
 
   expect_gt(nrow(result_parallel), 0)
-  expect_gt(nrow(result_sequential), 0)
-  expect_equal(nrow(result_parallel), nrow(result_sequential))
+  expect_equal(as.data.frame(result_parallel), as.data.frame(result_sequential))
 })
 
 test_that("segment_list print and summary methods work", {
