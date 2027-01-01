@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
     steps:
       - uses: actions/checkout@v4
@@ -51,7 +52,9 @@ jobs:
             clean = FALSE,
             install_path = file.path(normalizePath(Sys.getenv("RUNNER_TEMP"), winslash = "/"), "package")
           )
-          covr::codecov(coverage = cov, quiet = FALSE)
+          # upload is best-effort: needs the CODECOV_TOKEN repo secret on protected branches
+          tryCatch(covr::codecov(coverage = cov, quiet = FALSE),
+                   error = function(e) message("codecov upload skipped: ", conditionMessage(e)))
           per_file <- covr::tally_coverage(cov, by = "line")
           per_file <- aggregate(value ~ filename, per_file, function(v) round(100 * mean(v > 0), 1))
           write.csv(per_file[order(per_file$value), ], "coverage-by-file.csv", row.names = FALSE)
