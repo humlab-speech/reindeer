@@ -38,6 +38,7 @@ jobs:
             any::dplyr
             any::qs2
             any::ggplot2
+            any::readxl
             any::openxlsx
             github::humlab-speech/superassp
             github::humlab-speech/pladdrr@v5.2.0

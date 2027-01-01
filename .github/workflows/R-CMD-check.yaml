@@ -62,6 +62,7 @@ jobs:
             any::dplyr
             any::qs2
             any::ggplot2
+            any::readxl
             any::openxlsx
             any::knitr
             any::rmarkdown
