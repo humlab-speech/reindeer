@@ -19,7 +19,7 @@ Rscript -e 'lintr::lint_package()'                             # config in .lint
 Rscript tools/make-eql-golden.R                                # regenerate EQL goldens (needs emuR)
 ```
 
-## Public surface (31 exports, see NAMESPACE)
+## Public surface (32 exports, see NAMESPACE)
 
 | Verb | File |
 |---|---|
@@ -27,6 +27,7 @@ Rscript tools/make-eql-golden.R                                # regenerate EQL 
 | `query(corp, eql)` → `lazy_segment_list`; `collect()` runs it (`lazy = FALSE` for eager) | `R/query_executor.R`, `R/query_parser.R`, `R/eql_parser.R`, `R/reindeer_lazy_segment_list.R` |
 | `scout()`, `move_to()` | `R/reindeer_sequence_ops_optimized.R` |
 | `quantify()` | `R/segment_list_quantify.R`, `R/quantify_corpus.R`, executor + cache in `R/tidy_trackdata_helpers.R` |
+| `extract_samples()` | `R/extract_samples.R` |
 | `dsp_parameters()` (Age/Gender → DSP args) | `R/dsp_parameters_public.R`, `R/dsp_parameter_derivation.R` |
 | `get_metadata()`, `set_metadata()`, `corp[ses, bndl]`, `export_metadata()`, `biographize()` | `R/metadata_core.R`, `R/metadata_unified.R`, `R/metadata_import_export.R` |
 | `annotate(corp)` / `annotate(segs)` (Artic; `review()` is internal) | `R/reindeer_annotate.R`, `R/reindeer_serve.R`, `R/artic_*.R` |

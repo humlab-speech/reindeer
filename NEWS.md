@@ -1,5 +1,12 @@
 # reindeer (development version)
 
+- New: `extract_samples(segs, output_dir, ...)` re-instates audio extraction
+  from a segment list: one audio file per segment, named from the bundle,
+  optional label and metadata fields, sample bounds and sample rate, with
+  optional session/bundle sub-directories and MD5 bundle-name obfuscation.
+  It accepts a `segment_list` or `lazy_segment_list` (collected first); the old
+  `extract_samples(emuDBhandle, seglist, output.directory = ...)` call shape and
+  dotted argument names still work with a deprecation warning for the names.
 - Fixed: importing a workbook changes a field whose name holds a dot (such as
   `recording.date` from an older import) instead of adding a nested field beside
   it, after which `export_metadata()` failed.

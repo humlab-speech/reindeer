@@ -109,6 +109,7 @@ Collate:
     'import_bundle.R'
     'import_eaf.R'
     'export_eaf_bundle.R'
+    'extract_samples.R'
     'interop_elan.R'
     'interop_textgrid.R'
     'json_utils.R'

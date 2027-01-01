@@ -83,6 +83,7 @@ reference:
     desc: "Speaker-aware signal measurement and reshaping the results."
     contents:
       - quantify
+      - extract_samples
       - dsp_parameters
       - pivot_tracks_longer
       - pivot_tracks_wider
