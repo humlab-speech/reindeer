@@ -212,6 +212,29 @@ test_that("export_metadata() writes raw per-level values and round-trips", {
   expect_equal(unique(m2$Age), 31.5)
 })
 
+test_that("export_metadata() refuses to overwrite without overwrite = TRUE", {
+  skip_if_no_emuR(); skip_if_not_installed("openxlsx")
+  corp <- create_isolated_ae_corpus()
+  f <- tempfile(fileext = ".xlsx")
+  export_metadata(corp, f)
+  expect_error(export_metadata(corp, f), "overwrite")
+  expect_no_error(export_metadata(corp, f, overwrite = TRUE))
+})
+
+test_that("export_metadata() aborts when openxlsx is unavailable", {
+  skip_if_no_emuR()
+  corp <- create_isolated_ae_corpus()
+  f <- tempfile(fileext = ".xlsx")
+  expect_error(
+    with_mocked_bindings(
+      export_metadata(corp, f),
+      requireNamespace = function(...) FALSE,
+      .package = "base"
+    ),
+    "openxlsx"
+  )
+})
+
 test_that("mtime snapshot works when basePath holds regex metacharacters", {
   skip_if_no_emuR()
   src <- create_isolated_ae_db(verbose = FALSE)

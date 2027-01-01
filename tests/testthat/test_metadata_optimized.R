@@ -298,6 +298,18 @@ test_that("Empty/missing metadata handled gracefully", {
   expect_equal(ncol(metadata), 2)  # Just session and bundle columns
 })
 
+test_that("get_metadata() pattern filters that match no bundles return an empty tibble", {
+  ae <- create_isolated_ae_corpus()
+
+  empty <- get_metadata(ae, session_pattern = "nomatch")
+  expect_s3_class(empty, "tbl_df")
+  expect_identical(names(empty), c("session", "bundle"))
+  expect_equal(nrow(empty), 0L)
+
+  empty2 <- get_metadata(ae, bundle_pattern = "nomatch")
+  expect_equal(nrow(empty2), 0L)
+})
+
 # ==============================================================================
 # Auto-stub METADATA.json on bundle/session creation (Item 4)
 # ==============================================================================
