@@ -141,7 +141,7 @@ for (mode in c("bundle", "window")) {
 }
 
 test_that("corpus mode recomputes for another routine writing the same extension", {
-  skip_if_no_emuR(); skip_if_no_superassp()
+  skip_if_no_emuR(); skip_if_no_superassp(); skip_if_not_installed("worldr")
   corp <- create_isolated_ae_corpus()
   cache <- tempfile("qcache_")
   run <- function(routine) {
