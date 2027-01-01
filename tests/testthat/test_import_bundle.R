@@ -31,7 +31,7 @@ test_that("import_bundle replays registered track generators for the new bundle 
   existing_full_path <- sigs$full_path[1]
   src_wav <- sigs$full_path[2]
 
-  quantify(ae, .using = wrassp::rmsana, name = "RMS", fileExtension = "rms",
+  quantify(ae, .using = wrassp::rmsana, name = "RMS", file_extension = "rms",
            .verbose = FALSE)
 
   existing_rms <- sub("\\.wav$", ".rms", existing_full_path)
@@ -52,7 +52,7 @@ test_that("import_bundle with tracks = FALSE creates the bundle but generates no
   sigs <- reindeer:::peek_signals(ae)
   src_wav <- sigs$full_path[1]
 
-  quantify(ae, .using = wrassp::rmsana, name = "RMS", fileExtension = "rms",
+  quantify(ae, .using = wrassp::rmsana, name = "RMS", file_extension = "rms",
            .verbose = FALSE)
 
   import_bundle(ae, "NoTrackSession", "NoTrackBundle", media = src_wav,
@@ -67,7 +67,7 @@ test_that("import_bundle generates tracks with DSP defaults when metadata is mis
   sigs <- reindeer:::peek_signals(ae)
   src_wav <- sigs$full_path[1]
 
-  quantify(ae, .using = wrassp::rmsana, name = "RMS", fileExtension = "rms",
+  quantify(ae, .using = wrassp::rmsana, name = "RMS", file_extension = "rms",
            .verbose = FALSE)
 
   expect_no_error(
@@ -84,7 +84,7 @@ test_that("import_bundle warns but still returns when a generator's package is u
   sigs <- reindeer:::peek_signals(ae)
   src_wav <- sigs$full_path[1]
 
-  quantify(ae, name = "ghost", fileExtension = "ghost",
+  quantify(ae, name = "ghost", file_extension = "ghost",
            generator = list(`function` = "no_such_fn", package = "no_such_pkg_xyz"))
 
   expect_warning(
