@@ -176,7 +176,7 @@ test_that("Type changes overwrite the previous value (idempotent upsert)", {
 # ==============================================================================
 
 test_that("Excel export/import round-trip works", {
-  skip_if_not_installed("openxlsx")
+  skip_if_not_installed("openxlsx"); skip_if_not_installed("readxl")
 
   ae <- create_isolated_ae_corpus()
   add_metadata(ae, list(Project = "TestProject", Year = 2024))

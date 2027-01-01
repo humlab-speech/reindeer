@@ -139,7 +139,7 @@ test_that("bracket selectors match whole names and accept empty assignment", {
 
 test_that("Excel import is all-or-nothing and keeps numeric types", {
   skip_if_no_emuR()
-  skip_if_not_installed("openxlsx")
+  skip_if_not_installed("openxlsx"); skip_if_not_installed("readxl")
   fx <- meta_fixture()
   mk <- function(bundles) {
     f <- tempfile(fileext = ".xlsx")
@@ -191,7 +191,7 @@ test_that("set_metadata() takes a list, a data.frame or a workbook path", {
 })
 
 test_that("export_metadata() writes raw per-level values and round-trips", {
-  skip_if_no_emuR(); skip_if_not_installed("openxlsx")
+  skip_if_no_emuR(); skip_if_not_installed("openxlsx"); skip_if_not_installed("readxl")
   a <- create_isolated_ae_corpus()
   add_metadata(a, list(Project = "P"))
   add_metadata(a, list(Age = 31.5, Gender = "f"), session = "0000")
