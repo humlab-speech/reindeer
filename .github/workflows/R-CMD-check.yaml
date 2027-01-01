@@ -50,6 +50,10 @@ jobs:
           http-user-agent: ${{ matrix.config.http-user-agent }}
           use-public-rspm: true
 
+      - name: Install GSL (pladdrr build)
+        if: runner.os == 'macOS'
+        run: brew install gsl
+
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           dependencies: '"hard"'

@@ -21,6 +21,7 @@ test_that("EQL results match emuR on ae (unsorted, 1e-9)", {
 test_that("EQL results match emuR on the synthetic corpus", {
   skip_if_no_emuR()
   skip_if_not_installed("digest")
+  skip_on_os("windows")  # md5 of JSON differs by line endings; golden is generated on unix
   corp <- create_shared_syn_corpus()
   expect_identical(syn_corpus_digest(corp@basePath), eql_golden_syn_digest(),
                    info = "synthetic corpus builder changed: rerun tools/make-eql-golden.R")

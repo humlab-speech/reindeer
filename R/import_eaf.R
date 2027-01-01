@@ -316,7 +316,7 @@
     file.path(dir, paste0(tools::file_path_sans_ext(basename(path)), ".wav"))
   }
   cand <- cand[!is.na(cand) & nzchar(cand)]
-  cand <- ifelse(grepl("^/", cand), cand, file.path(dir, cand))
+  cand <- ifelse(grepl("^(/|[A-Za-z]:[/\\\\])", cand), cand, file.path(dir, cand))
   hit <- cand[file.exists(cand)]
   if (length(hit) > 0L) hit[[1L]] else NA_character_
 }

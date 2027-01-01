@@ -47,7 +47,7 @@ test_that("extract_samples honours the subdirectory and label options", {
     create_bundle_subdir = FALSE,
     field_separator = ".."
   )
-  expect_equal(dirname(paths), path.expand(out))
+  expect_equal(normalizePath(dirname(paths), "/"), normalizePath(path.expand(out), "/"))
   expect_identical(
     basename(paths),
     paste0(
@@ -213,7 +213,7 @@ test_that("extract_samples accepts the old handle-first signature and dotted nam
     class = "reindeer_deprecated"
   )
   expect_true(file.exists(paths2))
-  expect_identical(dirname(paths2), out2)
+  expect_equal(normalizePath(dirname(paths2), "/"), normalizePath(out2, "/"))
   expect_match(basename(paths2),
                paste0("^", hashed, "[.][.]", trimws(segs$labels), "[.][.]"))
 
